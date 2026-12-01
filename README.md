@@ -32,7 +32,9 @@ Preflight check: Copilot Chat must reply to `Hello`.
 
 ## Deployment
 
-The application is built as a static site and deployed to GitHub Pages.
+The static site is deployed to GitHub Pages by [`.github/workflows/pages.yml`](.github/workflows/pages.yml) whenever changes are pushed to `main`. You can also start a deployment manually from the Actions tab.
+
+In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. The workflow publishes the repository root, where the application entry point (`index.html`) should live. It checks for this file before deployment; this repository currently has no `index.html`, so deployment will remain blocked until the app is added.
 
 ## How we work
 
