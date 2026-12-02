@@ -395,6 +395,58 @@
     .share { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
     .share input { flex: 1; min-width: 0; }
 
+    .deck {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(4.2rem, 1fr));
+      gap: 0.7rem;
+      margin: 0 0 0.9rem;
+      padding: 0.4rem 0 0;
+      list-style: none;
+    }
+
+    button.card-btn {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      padding: 0.2rem;
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: var(--ink);
+      background: linear-gradient(#fff, #eef3fb);
+      border: 3px solid var(--box-edge);
+      border-radius: 0.8rem;
+      box-shadow: 0 4px 0 rgba(31, 36, 51, 0.35);
+      transition: transform 0.12s ease;
+    }
+
+    button.card-btn:hover:not([aria-disabled="true"]) { transform: translateY(-3px); filter: none; }
+
+    button.card-btn[aria-pressed="true"] {
+      background: linear-gradient(#ffe066, var(--yellow));
+      border-color: var(--blue-dark);
+      box-shadow: 0 0 0 3px var(--blue), 0 6px 0 rgba(31, 36, 51, 0.35);
+      transform: translateY(-4px);
+    }
+
+    button.card-btn[aria-pressed="true"]::after {
+      content: "\2713";
+      content: "\2713" / "";
+      position: absolute;
+      top: 0.15rem;
+      right: 0.35rem;
+      font-size: 0.9rem;
+      color: var(--blue-dark);
+    }
+
+    button.card-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+
+    body.in-room .tagline,
+    body.in-room header .lead { display: none; }
+
+    .vote-status { margin: 0 0 0.3rem; font-weight: 700; }
+    .vote-hint { margin: 0; font-size: 0.9rem; color: var(--ink-soft); }
+    #vote-message { margin-top: 0.7rem; }
+
     ul.roster {
       display: grid;
       gap: 0.6rem;
@@ -449,6 +501,8 @@
 
     .tag.host { color: #fff; background: #b3530a; }
     .tag.me { color: #fff; background: var(--blue); }
+    .tag.voted { color: #fff; background: #2f7d32; }
+    .tag.waiting { color: var(--ink); background: #fff; border-style: dashed; }
 
     .critters {
       display: flex;
@@ -543,6 +597,8 @@
       .critter { width: 3.2rem; }
       .critters .mascot { width: 7rem; }
       .nameplate { padding: 0.05rem 0.35rem; font-size: 0.6rem; }
+      .deck { grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+      button.card-btn { font-size: 1.3rem; }
       .share { flex-wrap: wrap; }
       .share button { width: 100%; }
     }
@@ -779,6 +835,14 @@
 
     <p id="connecting" class="status" role="status" hidden>Swimming upstream to your room&hellip;</p>
 
+    <section id="vote" class="panel" hidden aria-labelledby="vote-title">
+      <h2 id="vote-title">Choose your card</h2>
+      <ul id="deck" class="deck" aria-label="Estimate cards"></ul>
+      <p id="vote-status" class="vote-status" role="status"></p>
+      <p id="vote-hint" class="vote-hint"></p>
+      <p id="vote-message" class="message" role="alert"></p>
+    </section>
+
     <section id="room" class="panel" hidden aria-labelledby="room-title">
       <h2 id="room-title">Invite your party</h2>
       <div class="share">
@@ -801,16 +865,22 @@
       var ROOM_PATTERN = /^[a-z0-9]{4,32}(-[a-z0-9]{4,32})*$/;
       var ROOM_MAX_LENGTH = 128;
       var NAME_MAX_LENGTH = 32;
+      var DECK = ['0', '\u00BD', '1', '2', '3', '5', '8', '13', '20', '40', '100'];
 
       var els = {};
       ['notice', 'notice-text', 'notice-action', 'join', 'join-form', 'name', 'name-error',
-        'join-button', 'connecting', 'room', 'share-link', 'copy-button', 'copy-status', 'roster']
+        'join-button', 'connecting', 'room', 'share-link', 'copy-button', 'copy-status', 'roster',
+        'vote', 'deck', 'vote-status', 'vote-hint', 'vote-message']
         .forEach(function (id) { els[id] = document.getElementById(id); });
 
       var roomId = null;
       var socket = null;
       // Replaced wholesale on each welcome/state message, never merged.
       var session = { userId: null, state: null };
+      // Own pick is kept locally because the server never sends it back while votes are hidden.
+      var myVote = null;
+      var pendingVote = null;
+      var lastSent = null;
 
       function randomSegment(length) {
         var alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
@@ -852,6 +922,8 @@
         show(els.join, true);
         show(els.connecting, false);
         show(els.room, false);
+        show(els.vote, false);
+        document.body.classList.remove('in-room');
         els['join-button'].disabled = false;
         els.name.focus();
       }
@@ -900,8 +972,75 @@
           li.appendChild(label);
           if (user.id === state.hostId) li.appendChild(makeTag('\u2605 Facilitator', 'host'));
           if (user.id === session.userId) li.appendChild(makeTag('You', 'me'));
+          li.appendChild(user.hasVoted ? makeTag('\u2713 Voted', 'voted') : makeTag('Choosing\u2026', 'waiting'));
           els.roster.appendChild(li);
         });
+      }
+
+      function setVoteMessage(text) { els['vote-message'].textContent = text; }
+
+      function buildDeck() {
+        DECK.forEach(function (value) {
+          var li = document.createElement('li');
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'card-btn';
+          button.dataset.value = value;
+          button.textContent = value;
+          button.setAttribute('aria-label', 'Vote ' + value);
+          button.setAttribute('aria-pressed', 'false');
+          button.addEventListener('click', function () { castVote(value); });
+          li.appendChild(button);
+          els.deck.appendChild(li);
+        });
+      }
+
+      function castVote(value) {
+        if (!socket || socket.readyState !== WebSocket.OPEN) return;
+        var state = session.state;
+        setVoteMessage('');
+        if (state && !state.revealed) {
+          lastSent = { previous: myVote };
+          pendingVote = value;
+          myVote = value;
+          renderVote();
+        } else {
+          lastSent = null;
+        }
+        // Sent even when locked so the server stays the authority on what is allowed.
+        socket.send(JSON.stringify({ type: 'vote', value: value }));
+      }
+
+      function syncOwnVote() {
+        var state = session.state;
+        var me = state && state.users.filter(function (u) { return u.id === session.userId; })[0];
+        if (me && me.hasVoted && pendingVote !== null) {
+          myVote = pendingVote;
+          pendingVote = null;
+        } else if (!me || (!me.hasVoted && pendingVote === null)) {
+          myVote = null;
+        }
+        if (me && state.revealed && state.votes && state.votes[session.userId] != null) {
+          myVote = state.votes[session.userId];
+        }
+      }
+
+      function renderVote() {
+        var state = session.state;
+        if (!state) return;
+        var locked = !!state.revealed;
+        Array.prototype.forEach.call(els.deck.querySelectorAll('button'), function (button) {
+          button.setAttribute('aria-pressed', String(button.dataset.value === myVote));
+          if (locked) button.setAttribute('aria-disabled', 'true');
+          else button.removeAttribute('aria-disabled');
+        });
+        var voted = state.users.filter(function (u) { return u.hasVoted; }).length;
+        var total = state.users.length;
+        els['vote-status'].textContent = (myVote === null ? 'You haven\u2019t picked a card yet. ' : 'You picked ' + myVote + '. ') +
+          voted + ' of ' + total + (total === 1 ? ' trainer has' : ' trainers have') + ' voted.';
+        els['vote-hint'].textContent = locked
+          ? 'The votes are revealed. Voting is locked until the next round.'
+          : 'Your pick stays private until the votes are revealed. You can change it any time before then.';
       }
 
       function makeTag(text, kind) {
@@ -917,6 +1056,8 @@
         show(els.join, false);
         show(els.connecting, false);
         show(els.room, true);
+        show(els.vote, true);
+        document.body.classList.add('in-room');
         renderRoster();
       }
 
@@ -925,6 +1066,10 @@
         show(els.join, false);
         show(els.connecting, true);
         session = { userId: null, state: null };
+        myVote = null;
+        pendingVote = null;
+        lastSent = null;
+        setVoteMessage('');
 
         var opened = false;
         var url = BACKEND_URL + '?room=' + encodeURIComponent(roomId) + '&name=' + encodeURIComponent(name);
@@ -940,9 +1085,19 @@
             session.userId = msg.userId;
           } else if (msg.type === 'state') {
             session.state = msg;
+            syncOwnVote();
             if (els.room.hidden) showRoom(); else renderRoster();
+            renderVote();
           } else if (msg.type === 'error') {
-            showNotice(msg.message, 'Dismiss', clearNotice);
+            if (lastSent) {
+              myVote = lastSent.previous;
+              pendingVote = null;
+              lastSent = null;
+              renderVote();
+            }
+            setVoteMessage(msg.message === 'Voting is locked until reset'
+              ? 'Voting is locked until the next round.'
+              : msg.message);
           }
         };
 
@@ -959,6 +1114,8 @@
             showNotice('Your connection fled the battle, so you\u2019ve left the room. ' +
               'Joining again adds you as a new participant.', 'Join again', showJoinForm);
             show(els.room, false);
+            show(els.vote, false);
+            document.body.classList.remove('in-room');
           }
         };
       }
@@ -1014,6 +1171,7 @@
         showJoinForm();
       }
 
+      buildDeck();
       init();
     })();
   </script>
