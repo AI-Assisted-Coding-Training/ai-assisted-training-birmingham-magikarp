@@ -447,6 +447,14 @@
     .vote-hint { margin: 0; font-size: 0.9rem; color: var(--ink-soft); }
     #vote-message { margin-top: 0.7rem; }
 
+    .host-controls {
+      margin-top: 1rem;
+      padding-top: 0.9rem;
+      border-top: 3px dashed var(--line);
+    }
+
+    .host-buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
     ul.roster {
       display: grid;
       gap: 0.6rem;
@@ -503,6 +511,8 @@
     .tag.me { color: #fff; background: var(--blue); }
     .tag.voted { color: #fff; background: #2f7d32; }
     .tag.waiting { color: var(--ink); background: #fff; border-style: dashed; }
+    .tag.revealed { font-size: 0.95rem; letter-spacing: 0; text-transform: none; color: var(--ink); background: var(--yellow); }
+    .tag.no-vote { color: var(--ink-soft); background: #fff; border-style: dashed; }
 
     .critters {
       display: flex;
@@ -885,6 +895,13 @@
       <ul id="deck" class="deck" aria-label="Estimate cards"></ul>
       <p id="vote-status" class="vote-status" role="status"></p>
       <p id="vote-hint" class="vote-hint"></p>
+      <div id="host-controls" class="host-controls" hidden>
+        <p class="hint">You&rsquo;re the Facilitator. Flip everyone&rsquo;s cards at once, then start a fresh round for the next story.</p>
+        <div class="host-buttons">
+          <button type="button" id="reveal-button">Reveal votes</button>
+          <button type="button" id="reset-button" class="secondary">New round</button>
+        </div>
+      </div>
       <p id="vote-message" class="message" role="alert"></p>
     </section>
 
@@ -956,12 +973,15 @@
       var ROOM_PATTERN = /^[a-z0-9]{4,32}(-[a-z0-9]{4,32})*$/;
       var ROOM_MAX_LENGTH = 128;
       var NAME_MAX_LENGTH = 32;
+      var HOST_ERRORS = ['Only the host can reveal votes', 'Only the host can reset votes',
+        'Votes are already revealed', 'Votes are already reset', 'Invalid reveal message', 'Invalid reset message'];
       var DECK = ['0', '\u00BD', '1', '2', '3', '5', '8', '13', '20', '40', '100'];
 
       var els = {};
       ['notice', 'notice-text', 'notice-action', 'join', 'join-form', 'name', 'name-error',
         'join-button', 'connecting', 'room', 'share-link', 'copy-button', 'copy-status', 'roster',
-        'vote', 'deck', 'vote-status', 'vote-hint', 'vote-message', 'help-button', 'guide']
+        'vote', 'deck', 'vote-status', 'vote-hint', 'vote-message', 'help-button', 'guide',
+        'host-controls', 'reveal-button', 'reset-button']
         .forEach(function (id) { els[id] = document.getElementById(id); });
 
       var roomId = null;
@@ -1063,7 +1083,12 @@
           li.appendChild(label);
           if (user.id === state.hostId) li.appendChild(makeTag('\u2605 Facilitator', 'host'));
           if (user.id === session.userId) li.appendChild(makeTag('You', 'me'));
-          li.appendChild(user.hasVoted ? makeTag('\u2713 Voted', 'voted') : makeTag('Choosing\u2026', 'waiting'));
+          if (state.revealed) {
+            var value = state.votes && state.votes[user.id];
+            li.appendChild(value != null ? makeTag('Vote: ' + value, 'revealed') : makeTag('No vote', 'no-vote'));
+          } else {
+            li.appendChild(user.hasVoted ? makeTag('\u2713 Voted', 'voted') : makeTag('Choosing\u2026', 'waiting'));
+          }
           els.roster.appendChild(li);
         });
       }
@@ -1132,6 +1157,23 @@
         els['vote-hint'].textContent = locked
           ? 'The votes are revealed. Voting is locked until the next round.'
           : 'Your pick stays private until the votes are revealed. You can change it any time before then.';
+        renderHostControls();
+      }
+
+      // UI hint only: the server rejects host actions from anyone else.
+      function renderHostControls() {
+        var state = session.state;
+        var isHost = !!state && state.hostId === session.userId;
+        show(els['host-controls'], isHost);
+        els['reveal-button'].disabled = !isHost || !!state.revealed;
+      }
+
+      function sendHostAction(type) {
+        if (!socket || socket.readyState !== WebSocket.OPEN) return;
+        setVoteMessage('');
+        // A later error belongs to this action, not to an earlier vote.
+        lastSent = null;
+        socket.send(JSON.stringify({ type: type }));
       }
 
       function makeTag(text, kind) {
@@ -1180,7 +1222,8 @@
             if (els.room.hidden) showRoom(); else renderRoster();
             renderVote();
           } else if (msg.type === 'error') {
-            if (lastSent) {
+            // Host-action rejections never undo a vote, even one sent after the host action.
+            if (lastSent && HOST_ERRORS.indexOf(msg.message) === -1) {
               myVote = lastSent.previous;
               pendingVote = null;
               lastSent = null;
@@ -1225,6 +1268,9 @@
       });
 
       els.name.addEventListener('input', function () { setNameError(''); });
+
+      els['reveal-button'].addEventListener('click', function () { sendHostAction('reveal'); });
+      els['reset-button'].addEventListener('click', function () { sendHostAction('reset'); });
 
       // A modal dialog sits above the page without touching room or vote state;
       // closing it restores focus to the button that opened it.
