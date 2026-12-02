@@ -580,6 +580,50 @@
       border-radius: 999px;
     }
 
+    #help-button { margin-top: 0.9rem; }
+
+    dialog.guide {
+      width: min(40rem, calc(100% - 2rem));
+      max-height: calc(100dvh - 2rem);
+      margin: auto;
+      padding: 0;
+      overflow: auto;
+      color: var(--ink);
+      background: var(--box);
+      border: 4px solid var(--box-edge);
+      border-radius: 1rem;
+      box-shadow:
+        inset 0 0 0 3px #fff,
+        inset 0 0 0 6px var(--red),
+        0 6px 0 rgba(31, 36, 51, 0.35);
+    }
+
+    dialog.guide::backdrop { background: rgba(31, 36, 51, 0.65); }
+
+    .guide-body { padding: 1.6rem 1.6rem 1.4rem; }
+
+    .guide-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+
+    .guide-top h2 { margin: 0 0 0.6rem; font-size: 1.4rem; }
+
+    .guide h3 {
+      margin: 1.3rem 0 0.4rem;
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--blue-dark);
+    }
+
+    .guide p { margin: 0 0 0.6rem; line-height: 1.5; }
+    .guide ul, .guide ol { margin: 0 0 0.6rem; padding-left: 1.4rem; line-height: 1.5; }
+    .guide li { margin-bottom: 0.35rem; }
+    .guide .guide-note { padding: 0.6rem 0.9rem; background: #fff6cc; border: 3px solid var(--box-edge); border-radius: 0.7rem; }
+    .guide-actions { margin-top: 1.2rem; text-align: center; }
+
     .sr-only {
       position: absolute;
       width: 1px;
@@ -813,6 +857,7 @@
         <span class="speaker" aria-hidden="true">Prof. Backlog</span>
         <p style="margin:0">Hello there! Welcome to the world of ESTIMATION! A wild user story appeared&hellip; gather your party and pick its points together.</p>
       </div>
+      <button type="button" id="help-button" class="secondary" aria-haspopup="dialog">How to play</button>
     </header>
 
     <div id="notice" class="notice" role="alert" hidden>
@@ -857,6 +902,52 @@
     <footer><span>Magikarp used SPLASH! It&rsquo;s super effective at estimating.</span></footer>
   </main>
 
+  <dialog id="guide" class="guide" aria-labelledby="guide-title">
+    <div class="guide-body">
+      <div class="guide-top">
+        <h2 id="guide-title">How to play</h2>
+        <form method="dialog"><button type="submit" class="secondary" aria-label="Close the guide">Close</button></form>
+      </div>
+
+      <h3>What is planning poker?</h3>
+      <p>It&rsquo;s a card game your team plays to guess how big a piece of work is. Each piece of work is a &ldquo;story&rdquo;, which is just a job someone wants done. Each card is a number: the bigger the number, the bigger and trickier the job.</p>
+      <p>Teams play it because everyone gets a say. Cards are picked in secret, so nobody copies the loudest voice, and a surprise gap between two guesses is a great reason to chat before the work starts.</p>
+
+      <h3>How a round works</h3>
+      <ol>
+        <li><strong>Read the story.</strong> A wild story appears! The team makes sure everyone understands the job.</li>
+        <li><strong>Pick a card privately.</strong> Choose the number you think fits. Nobody can see your card, and you can change your mind until the cards are revealed.</li>
+        <li><strong>Reveal together.</strong> Once everyone has picked, all the cards flip at the same moment.</li>
+        <li><strong>Discuss and agree.</strong> If the cards differ, talk about why. Then the team agrees on one number, and the next round begins.</li>
+      </ol>
+
+      <h3>Who&rsquo;s who</h3>
+      <ul>
+        <li><strong>Professor Oak (the Facilitator)</strong> runs the session and reads out each story. In this app, the first person into a room is Professor Oak and flips the cards for everyone. If they leave, the trainer who has been there longest takes over.</li>
+        <li><strong>Trainers</strong> are everybody else. You pick cards, join the chat about the numbers, and help the team decide.</li>
+      </ul>
+
+      <h3>Surprises after a reveal</h3>
+      <p>Once the cards are flipped, the team may see a celebration or a prompt. They&rsquo;re only nudges to get the conversation going, and the team always chooses the final number. Some of these are still hatching, so you won&rsquo;t see every one in your room just yet.</p>
+      <ul>
+        <li><strong>Everyone picked the same card:</strong> &ldquo;It&rsquo;s super effective!&rdquo; There&rsquo;s confetti, and the number is agreed straight away.</li>
+        <li><strong>The highest and lowest cards are far apart:</strong> Rival Battle! Those two trainers get 60 seconds each to explain their thinking, then everyone votes again. It&rsquo;s friendly, not a telling-off.</li>
+        <li><strong>Someone played ? (&ldquo;I don&rsquo;t understand&rdquo;):</strong> a wild Unown appeared. The team pauses to clear things up before voting again.</li>
+        <li><strong>Someone played &#9749; (&ldquo;I need a break&rdquo;):</strong> time for a short break to recharge.</li>
+        <li><strong>The team lands on 20 or more:</strong> Snorlax is blocking the path! Can the story be split into smaller jobs?</li>
+        <li><strong>The team lands on 100:</strong> a Legendary appears. That&rsquo;s too big for one story, so break it into smaller ones.</li>
+        <li><strong>Everyone played 0 or &frac12;:</strong> Magikarp used Splash! Nothing happened. Is this job needed at all?</li>
+        <li><strong>A third re-vote on the same story:</strong> the wild story fled. Park it and chat offline, or try a short experiment to learn more.</li>
+        <li><strong>Cards go from split to agreed after a chat:</strong> it&rsquo;s evolving! Good discussion pays off.</li>
+      </ul>
+
+      <p class="guide-note">Closing this guide takes you straight back to where you were. Your card stays picked.</p>
+      <div class="guide-actions">
+        <form method="dialog"><button type="submit">Got it, let&rsquo;s go!</button></form>
+      </div>
+    </div>
+  </dialog>
+
   <script>
     (function () {
       'use strict';
@@ -870,7 +961,7 @@
       var els = {};
       ['notice', 'notice-text', 'notice-action', 'join', 'join-form', 'name', 'name-error',
         'join-button', 'connecting', 'room', 'share-link', 'copy-button', 'copy-status', 'roster',
-        'vote', 'deck', 'vote-status', 'vote-hint', 'vote-message']
+        'vote', 'deck', 'vote-status', 'vote-hint', 'vote-message', 'help-button', 'guide']
         .forEach(function (id) { els[id] = document.getElementById(id); });
 
       var roomId = null;
@@ -1134,6 +1225,16 @@
       });
 
       els.name.addEventListener('input', function () { setNameError(''); });
+
+      // A modal dialog sits above the page without touching room or vote state;
+      // closing it restores focus to the button that opened it.
+      els['help-button'].addEventListener('click', function () {
+        if (!els.guide.open) els.guide.showModal();
+      });
+
+      els.guide.addEventListener('click', function (event) {
+        if (event.target === els.guide) els.guide.close();
+      });
 
       els['copy-button'].addEventListener('click', function () {
         var link = els['share-link'].value;
