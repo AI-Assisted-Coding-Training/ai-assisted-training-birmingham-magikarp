@@ -491,6 +491,7 @@
     .seats {
       display: flex;
       flex-wrap: wrap;
+      align-items: flex-end;
       justify-content: center;
       gap: 0.7rem 1rem;
       min-height: 3.6rem;
@@ -572,8 +573,55 @@
 
     .throw-status:empty { display: none; }
 
+    .egg { display: grid; place-items: center; max-width: 100%; }
+    .egg > * { grid-area: 1 / 1; }
+
+    .hatch-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 3.6rem;
+      max-width: 6.5rem;
+      padding: 0.25rem 0.45rem;
+      text-align: center;
+      overflow-wrap: anywhere;
+      font-weight: 900;
+      line-height: 1.15;
+      color: var(--ink);
+      background: linear-gradient(#fff, #fff3c4);
+      border: 3px solid var(--box-edge);
+      border-radius: 0.6rem;
+      box-shadow: 0 3px 0 rgba(31, 36, 51, 0.35);
+    }
+
+    .hatch-card.no-vote { color: var(--ink-soft); background: rgba(255, 255, 255, 0.85); border-style: dashed; }
+    .hc-icon { font-size: 0.95rem; }
+    .hc-value { font-size: 1.35rem; }
+    .hc-name { font-size: 0.62rem; letter-spacing: 0.02em; }
+
+    .seat.hatching .shell { animation: shell-crack 0.9s var(--hatch-delay, 0ms) both; }
+    .seat.hatching .hatch-card { animation: hatch-pop 0.9s var(--hatch-delay, 0ms) both; }
+
+    @keyframes shell-crack {
+      0% { transform: rotate(0); opacity: 1; }
+      10% { transform: rotate(-16deg); }
+      20% { transform: rotate(14deg); }
+      30% { transform: rotate(-12deg); }
+      40% { transform: rotate(10deg); }
+      50% { transform: rotate(0) scale(1); opacity: 1; }
+      65%, 100% { transform: scale(1.6); opacity: 0; }
+    }
+
+    @keyframes hatch-pop {
+      0%, 50% { transform: scale(0.2); opacity: 0; }
+      80% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .ball.wobble { animation: none; }
+      .seat.hatching .shell { display: none; }
+      .seat.hatching .hatch-card { animation: none; }
     }
 
     ul.roster {
@@ -1330,22 +1378,56 @@
         };
       }
 
+      var HATCH_MS = 900;
+      var hatchStartedAt = 0;
+
+      function makeSpan(className, text) {
+        var span = document.createElement('span');
+        span.className = className;
+        if (text != null) span.textContent = text;
+        return span;
+      }
+
+      function revealedCard(value) {
+        var cardEl = makeSpan('hatch-card' + (value == null ? ' no-vote' : ''));
+        if (value == null) {
+          cardEl.appendChild(makeSpan('hc-name', 'No vote'));
+          return cardEl;
+        }
+        var card = cardFor(value);
+        if (card) cardEl.appendChild(makeSpan('hc-icon', card.icon));
+        cardEl.appendChild(makeSpan('hc-value', value));
+        if (card) cardEl.appendChild(makeSpan('hc-name', card.name));
+        return cardEl;
+      }
+
       function renderTable() {
         var state = session.state;
         els.table.textContent = '';
         if (!state) return;
         var labels = displayLabels(state.users);
+        var elapsed = Date.now() - hatchStartedAt;
+        var hatching = state.revealed && elapsed < HATCH_MS;
         state.users.forEach(function (user, i) {
           var seat = document.createElement('li');
           seat.className = 'seat' + (user.hasVoted ? ' voted' : '');
           seat.dataset.userId = user.id;
-          var ball = document.createElement('span');
-          ball.className = 'ball';
-          seat.appendChild(ball);
-          var name = document.createElement('span');
-          name.className = 'seat-name';
-          name.textContent = labels[i] + (user.id === session.userId ? ' (you)' : '');
-          seat.appendChild(name);
+          if (state.revealed) {
+            seat.classList.add('revealed');
+            var egg = makeSpan('egg');
+            var value = state.votes ? state.votes[user.id] : null;
+            egg.appendChild(revealedCard(value));
+            if (hatching) {
+              seat.classList.add('hatching');
+              // Re-renders mid-hatch (e.g. someone leaves) continue the animation rather than restart it.
+              egg.style.setProperty('--hatch-delay', -elapsed + 'ms');
+              if (value != null) egg.appendChild(makeSpan('ball shell'));
+            }
+            seat.appendChild(egg);
+          } else {
+            seat.appendChild(makeSpan('ball'));
+          }
+          seat.appendChild(makeSpan('seat-name', labels[i] + (user.id === session.userId ? ' (you)' : '')));
           els.table.appendChild(seat);
         });
       }
@@ -1454,6 +1536,12 @@
           if (msg.type === 'welcome') {
             session.userId = msg.userId;
           } else if (msg.type === 'state') {
+            // Only a live hidden-to-revealed flip hatches, so late joiners just see the cards.
+            if (msg.revealed && session.state && !session.state.revealed && !reducedMotion.matches) {
+              hatchStartedAt = Date.now();
+            } else if (!msg.revealed) {
+              hatchStartedAt = 0;
+            }
             session.state = msg;
             syncOwnVote();
             if (els.room.hidden) showRoom(); else renderRoster();
