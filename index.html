@@ -4,38 +4,239 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Planning Poker — a web app for agile estimation.">
-  <meta name="theme-color" content="#0f0b24">
-  <title>Planning Poker</title>
+  <meta name="theme-color" content="#5fb8f2">
+  <title>Magikarp Poker Planning</title>
   <style>
     :root {
-      --bg: #0f0b24;
-      --text: #f3f0ff;
-      --muted: #b4acd9;
-      --accent: #7c5cff;
-      --accent-2: #ff5cb8;
-      --accent-3: #2de2c4;
-      --error: #ff8a8a;
-      --gold: #ffd166;
+      --sky-top: #6ec8ff;
+      --sky-mid: #b9a8ff;
+      --sky-bottom: #ffc6e8;
+      --grass: #58b947;
+      --grass-dark: #3a8f30;
+      --ink: #1f2433;
+      --ink-soft: #3f4a5e;
+      --box: #ffffff;
+      --box-edge: #2b3046;
+      --red: #d7261e;
+      --red-dark: #8e1611;
+      --blue: #2a63b8;
+      --blue-dark: #1b3f78;
+      --yellow: #ffcb05;
+      --line: #b9c3d6;
+      --error: #b42318;
+      --error-bg: #fdecea;
     }
 
     * { box-sizing: border-box; }
 
-    html, body { height: 100%; margin: 0; }
+    html, body { min-height: 100%; margin: 0; }
 
     body {
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 2rem 1rem;
+      min-height: 100vh;
+      padding: 2rem 1rem 6rem;
       overflow-x: hidden;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      color: var(--text);
-      background:
-        radial-gradient(60rem 40rem at 15% 10%, rgba(124, 92, 255, 0.35), transparent 60%),
-        radial-gradient(50rem 35rem at 90% 90%, rgba(255, 92, 184, 0.28), transparent 60%),
-        radial-gradient(40rem 30rem at 80% 5%, rgba(45, 226, 196, 0.18), transparent 60%),
-        var(--bg);
-      background-attachment: fixed;
+      font-family: ui-rounded, "Trebuchet MS", "Segoe UI", "Aptos", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--sky-mid);
+    }
+
+    /* Decorative animated backdrop; motion is transform/opacity only */
+    .sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+    .scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: linear-gradient(180deg, var(--sky-top), var(--sky-mid) 30%, var(--sky-bottom) 50%, #ffe0a8 70%, var(--sky-top));
+      background-size: 100% 300%;
+      animation: sky-shift 24s ease-in-out infinite alternate;
+    }
+
+    .scene > div { position: absolute; inset: 0; }
+
+    @keyframes sky-shift {
+      from { background-position: 0 0; }
+      to { background-position: 0 60%; }
+    }
+
+    .sun {
+      position: absolute;
+      top: -5rem;
+      right: -5rem;
+      width: 16rem;
+      height: 16rem;
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff9db 0 30%, rgba(255, 236, 153, 0.7) 45%, rgba(255, 236, 153, 0) 70%);
+      animation: glow 6s ease-in-out infinite alternate;
+    }
+
+    @keyframes glow {
+      from { transform: scale(0.95); opacity: 0.8; }
+      to { transform: scale(1.08); opacity: 1; }
+    }
+
+    .cloud {
+      position: absolute;
+      left: -16rem;
+      width: 11rem;
+      height: 3rem;
+      background: linear-gradient(#fff 55%, #e4ecfb);
+      border-radius: 999px;
+      opacity: 0.95;
+      filter: drop-shadow(0 6px 6px rgba(80, 90, 160, 0.18));
+      animation: drift var(--dur) linear infinite;
+      animation-delay: var(--delay);
+    }
+
+    .cloud::before,
+    .cloud::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      background: #fff;
+      border-radius: 50%;
+    }
+
+    .cloud::before { width: 4.5rem; height: 4.5rem; left: 1.6rem; top: -2.2rem; }
+    .cloud::after { width: 6rem; height: 6rem; right: 1.4rem; top: -3.4rem; }
+
+    .cloud:nth-child(1) { top: 10%; --dur: 70s; --delay: -10s; --rest: 10vw; }
+    .cloud:nth-child(2) { top: 26%; --dur: 95s; --delay: -60s; --rest: 75vw; width: 14rem; height: 3.8rem; }
+    .cloud:nth-child(3) { top: 44%; --dur: 80s; --delay: -40s; --rest: 45vw; opacity: 0.7; }
+    .cloud:nth-child(4) { top: 4%; --dur: 110s; --delay: -85s; --rest: 90vw; opacity: 0.8; }
+
+    @keyframes drift {
+      from { transform: translateX(0); }
+      to { transform: translateX(calc(100vw + 32rem)); }
+    }
+
+    .floater {
+      position: absolute;
+      top: var(--y);
+      left: var(--x);
+      width: var(--s);
+      height: auto;
+      filter: drop-shadow(0 8px 6px rgba(31, 36, 51, 0.22));
+      animation: bob var(--dur) ease-in-out infinite;
+      animation-delay: var(--delay);
+    }
+
+    .floater.sparkpuff { --x: 3%; --y: 18%; --s: 5.5rem; --dur: 6s; --delay: 0s; }
+    .floater.embercub { --x: calc(97% - 5.5rem); --y: 58%; --s: 5.5rem; --dur: 7s; --delay: -2s; }
+    .floater.bubbloon { --x: 5%; --y: 54%; --s: 5rem; --dur: 8s; --delay: -4s; }
+    .floater.leaflet { --x: calc(96% - 5rem); --y: 22%; --s: 5rem; --dur: 4.5s; --delay: -1s; }
+
+    @keyframes bob {
+      0%, 100% { transform: translate(0, 0) rotate(-5deg); }
+      25% { transform: translate(1.2rem, -1.2rem) rotate(3deg); }
+      50% { transform: translate(0.4rem, -2.2rem) rotate(6deg); }
+      75% { transform: translate(-1rem, -1rem) rotate(-1deg); }
+    }
+
+    .leaper {
+      position: absolute;
+      bottom: 0.5rem;
+      left: 14%;
+      width: 6rem;
+      height: auto;
+      transform: translateY(8rem);
+      animation: leap 9s ease-in-out infinite;
+      animation-delay: -3s;
+    }
+
+    @keyframes leap {
+      0%, 55% { transform: translate(0, 8rem) rotate(-40deg); }
+      68% { transform: translate(2.5rem, -5rem) rotate(-15deg); }
+      76% { transform: translate(4.5rem, -6.5rem) rotate(8deg); }
+      88% { transform: translate(7rem, -2rem) rotate(35deg); }
+      100% { transform: translate(8rem, 8rem) rotate(60deg); }
+    }
+
+    .bubble {
+      position: absolute;
+      bottom: -3rem;
+      left: var(--x);
+      width: var(--s);
+      height: var(--s);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.9) 0 15%, rgba(173, 216, 255, 0.25) 16%);
+      animation: rise var(--dur) ease-in infinite;
+      animation-delay: var(--delay);
+    }
+
+    .bubble:nth-child(1) { --x: 6%; --s: 1.4rem; --dur: 14s; --delay: -2s; }
+    .bubble:nth-child(2) { --x: 18%; --s: 0.8rem; --dur: 11s; --delay: -7s; }
+    .bubble:nth-child(3) { --x: 30%; --s: 1.8rem; --dur: 17s; --delay: -12s; }
+    .bubble:nth-child(4) { --x: 64%; --s: 1rem; --dur: 13s; --delay: -4s; }
+    .bubble:nth-child(5) { --x: 78%; --s: 2.2rem; --dur: 19s; --delay: -9s; }
+    .bubble:nth-child(6) { --x: 90%; --s: 1.2rem; --dur: 12s; --delay: -1s; }
+    .bubble:nth-child(7) { --x: 46%; --s: 0.9rem; --dur: 15s; --delay: -10s; }
+
+    @keyframes rise {
+      0% { transform: translate(0, 0); opacity: 0; }
+      10% { opacity: 1; }
+      25% { transform: translate(1.2rem, -25vh); }
+      50% { transform: translate(-1rem, -55vh); }
+      75% { transform: translate(1rem, -85vh); opacity: 1; }
+      100% { transform: translate(0, -110vh); opacity: 0; }
+    }
+
+    .sparkle {
+      position: absolute;
+      top: var(--y);
+      left: var(--x);
+      font-size: var(--s);
+      line-height: 1;
+      color: #ffe45c;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.95);
+      animation: twinkle 3s ease-in-out infinite;
+      animation-delay: var(--delay);
+    }
+
+    .sparkle:nth-child(1) { --x: 8%; --y: 40%; --s: 1.4rem; --delay: 0s; }
+    .sparkle:nth-child(2) { --x: 86%; --y: 14%; --s: 1.8rem; --delay: -1s; }
+    .sparkle:nth-child(3) { --x: 93%; --y: 50%; --s: 1.1rem; --delay: -2s; color: #fff; }
+    .sparkle:nth-child(4) { --x: 4%; --y: 8%; --s: 1rem; --delay: -1.5s; color: #fff; }
+    .sparkle:nth-child(5) { --x: 52%; --y: 3%; --s: 1.2rem; --delay: -0.5s; }
+
+    @keyframes twinkle {
+      0%, 100% { transform: scale(0.6) rotate(0deg); opacity: 0.4; }
+      50% { transform: scale(1.15) rotate(20deg); opacity: 1; }
+    }
+
+    .hill {
+      position: absolute;
+      bottom: -6rem;
+      height: 14rem;
+      border-radius: 50%;
+      box-shadow: inset 0 0.6rem 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .hill.back { left: -20%; width: 90%; background: linear-gradient(#4caf50, #2b7a2f); animation: sway 9s ease-in-out infinite alternate; }
+    .hill.front { right: -25%; width: 100%; background: linear-gradient(#8ce06b, #3f9f3a); animation: sway 11s ease-in-out infinite alternate-reverse; }
+
+    @keyframes sway {
+      from { transform: translateY(0) scaleX(1); }
+      to { transform: translateY(0.6rem) scaleX(1.03); }
+    }
+
+    @media (max-width: 40rem) {
+      .floater.bubbloon, .floater.embercub { display: none; }
+      .floater.sparkpuff { --x: 2%; --y: 1.5rem; --s: 3.6rem; }
+      .floater.leaflet { --x: calc(98% - 3.6rem); --y: 1.5rem; --s: 3.6rem; }
+      .leaper { width: 4.5rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .scene, .scene * { animation: none !important; }
+      .cloud { transform: translateX(calc(var(--rest) + 16rem)); }
+      .bubble, .leaper { display: none; }
     }
 
     main {
@@ -45,76 +246,115 @@
       max-width: 36rem;
     }
 
+    header { text-align: center; margin-bottom: 1.25rem; }
+
+    .mascot {
+      width: 9rem;
+      height: auto;
+      filter: drop-shadow(0 6px 0 rgba(31, 36, 51, 0.2));
+    }
+
     h1 {
-      margin: 0 0 0.5rem;
-      font-size: clamp(2rem, 6vw, 3rem);
-      line-height: 1.1;
-      letter-spacing: -0.02em;
-      text-align: center;
+      margin: 0 0 0.75rem;
+      font-size: clamp(2.1rem, 8vw, 3.4rem);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: 0.01em;
+      color: var(--yellow);
+      -webkit-text-stroke: 0.14em var(--blue-dark);
+      paint-order: stroke fill;
+      text-shadow: 0 0.09em 0 var(--blue-dark), 0 0.16em 0 rgba(31, 36, 51, 0.35);
     }
 
-    h1 span {
-      background: linear-gradient(90deg, var(--accent-3), var(--accent), var(--accent-2), var(--accent-3));
-      background-size: 300% 100%;
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-      color: transparent;
-      animation: shimmer 6s linear infinite;
+    h1 small {
+      display: block;
+      font-size: 0.55em;
+      color: #fff;
     }
 
-    @keyframes shimmer {
-      to { background-position: 300% 0; }
+    .dialog,
+    .panel {
+      position: relative;
+      background: var(--box);
+      border: 4px solid var(--box-edge);
+      border-radius: 1rem;
+      box-shadow:
+        inset 0 0 0 3px #fff,
+        inset 0 0 0 6px var(--red),
+        0 6px 0 rgba(31, 36, 51, 0.35);
     }
 
     .lead {
-      margin: 0 auto 1.5rem;
+      margin: 0 auto;
+      padding: 0.8rem 1.2rem;
+      max-width: 30rem;
       font-size: 1.05rem;
-      line-height: 1.5;
-      text-align: center;
-      color: var(--muted);
+      font-weight: 700;
+      line-height: 1.4;
+      text-align: left;
     }
 
-    .panel {
-      padding: 1.5rem;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 1rem;
+    .lead::after {
+      content: "▼";
+      content: "▼" / "";
+      position: absolute;
+      right: 1rem;
+      bottom: 0.35rem;
+      font-size: 0.7rem;
+      color: var(--red);
     }
 
-    h2 { margin: 0 0 1rem; font-size: 1.2rem; }
+    .panel { padding: 1.6rem 1.6rem 1.4rem; }
 
-    label { display: block; margin-bottom: 0.4rem; font-weight: 600; }
+    h2 {
+      margin: 0 0 1rem;
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    h2::before { content: "▶ "; content: "▶ " / ""; color: var(--red); }
+
+    label { display: block; margin-bottom: 0.4rem; font-weight: 700; }
 
     input[type="text"] {
       width: 100%;
       padding: 0.7rem 0.9rem;
       font: inherit;
-      color: var(--text);
-      background: rgba(0, 0, 0, 0.3);
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 0.6rem;
+      font-weight: 600;
+      color: var(--ink);
+      background: #f4f7fc;
+      border: 3px solid var(--box-edge);
+      border-radius: 0.7rem;
     }
 
     input[type="text"][aria-invalid="true"] { border-color: var(--error); }
 
-    :focus-visible { outline: 3px solid var(--accent-3); outline-offset: 2px; }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 
     button {
-      padding: 0.7rem 1.2rem;
+      padding: 0.7rem 1.4rem;
       font: inherit;
-      font-weight: 700;
+      font-weight: 900;
+      letter-spacing: 0.03em;
       color: #fff;
       cursor: pointer;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      border: 0;
-      border-radius: 0.6rem;
+      background: var(--red);
+      border: 3px solid var(--red-dark);
+      border-radius: 999px;
+      box-shadow: inset 0 -4px 0 var(--red-dark), 0 3px 0 rgba(31, 36, 51, 0.3);
     }
 
+    button:hover:not(:disabled) { filter: brightness(1.08); }
+    button:active:not(:disabled) { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--red-dark); }
+
     button.secondary {
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: var(--blue);
+      border-color: var(--blue-dark);
+      box-shadow: inset 0 -4px 0 var(--blue-dark), 0 3px 0 rgba(31, 36, 51, 0.3);
     }
+
+    button.secondary:active:not(:disabled) { box-shadow: inset 0 -2px 0 var(--blue-dark); }
 
     button:disabled { opacity: 0.6; cursor: not-allowed; }
 
@@ -122,6 +362,7 @@
 
     .message {
       margin: 0.5rem 0 0;
+      font-weight: 700;
       color: var(--error);
       font-size: 0.95rem;
     }
@@ -130,42 +371,160 @@
 
     .notice {
       margin: 0 0 1rem;
-      padding: 0.8rem 1rem;
-      background: rgba(255, 107, 107, 0.12);
-      border: 1px solid rgba(255, 107, 107, 0.5);
-      border-radius: 0.6rem;
+      padding: 0.9rem 1.1rem;
+      font-weight: 600;
+      color: var(--ink);
+      background: var(--error-bg);
+      border: 4px solid var(--box-edge);
+      border-radius: 1rem;
+      box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 6px var(--error);
     }
 
-    .status { color: var(--muted); }
+    .status { color: var(--ink-soft); font-weight: 600; }
+
+    #connecting {
+      width: fit-content;
+      margin: 0 auto;
+      padding: 0.6rem 1.2rem;
+      color: var(--ink);
+      background: var(--box);
+      border: 4px solid var(--box-edge);
+      border-radius: 1rem;
+    }
 
     .share { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
     .share input { flex: 1; min-width: 0; }
 
-    ul.roster { margin: 0; padding: 0; list-style: none; }
+    ul.roster {
+      display: grid;
+      gap: 0.6rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
 
     ul.roster li {
+      --c: #2a63b8;
+      --c-bg: #e3edfb;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.5rem;
-      padding: 0.6rem 0.8rem;
-      margin-bottom: 0.5rem;
-      background: rgba(255, 255, 255, 0.07);
-      border-radius: 0.6rem;
+      gap: 0.6rem;
+      padding: 0.55rem 0.8rem;
+      font-weight: 700;
+      background: var(--c-bg);
+      border: 3px solid var(--box-edge);
+      border-radius: 1.4rem 0.6rem 1.4rem 0.6rem;
       overflow-wrap: anywhere;
     }
 
-    .tag {
-      padding: 0.1rem 0.6rem;
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      border-radius: 999px;
+    ul.roster li:nth-child(4n+1) { --c: #c2410c; --c-bg: #ffe8d9; }
+    ul.roster li:nth-child(4n+2) { --c: #2a63b8; --c-bg: #e3edfb; }
+    ul.roster li:nth-child(4n+3) { --c: #2f7d32; --c-bg: #e2f5dc; }
+    ul.roster li:nth-child(4n+4) { --c: #7b3fb5; --c-bg: #f1e6fb; }
+
+    .avatar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      width: 2.2rem;
+      height: 2.2rem;
+      font-weight: 900;
+      color: #fff;
+      background: var(--c);
+      border: 3px solid var(--box-edge);
+      border-radius: 50%;
     }
 
-    .tag.host { color: #1a1300; background: var(--gold); }
-    .tag.me { color: var(--accent-3); border: 1px solid var(--accent-3); }
+    .tag {
+      padding: 0.15rem 0.7rem;
+      font-size: 0.72rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border: 2px solid var(--box-edge);
+      border-radius: 0.4rem;
+    }
+
+    .tag.host { color: #fff; background: #b3530a; }
+    .tag.me { color: #fff; background: var(--blue); }
+
+    .critters {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 0.4rem;
+      margin: 0 0 0.5rem;
+      padding: 0;
+      list-style: none;
+    }
+
+    .critters li { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
+    .critters li:nth-child(odd) { transform: translateY(-0.4rem) rotate(-4deg); }
+    .critters li:nth-child(even) { transform: rotate(4deg); }
+    .critters li.star { transform: none; }
+
+    .critter { width: 4.2rem; height: auto; filter: drop-shadow(0 4px 0 rgba(31, 36, 51, 0.2)); }
+    .critters .mascot { width: 8rem; }
+
+    .nameplate {
+      padding: 0.05rem 0.5rem;
+      font-size: 0.68rem;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      background: #fff;
+      border: 2px solid var(--box-edge);
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tagline {
+      display: inline-block;
+      margin: 0 0 0.9rem;
+      padding: 0.25rem 1rem;
+      font-weight: 900;
+      color: #fff;
+      background: var(--red);
+      border: 3px solid var(--box-edge);
+      border-radius: 0.5rem;
+      transform: rotate(-2deg);
+      box-shadow: 0 3px 0 rgba(31, 36, 51, 0.3);
+    }
+
+    .speaker {
+      position: absolute;
+      top: -1rem;
+      left: 1rem;
+      padding: 0.1rem 0.7rem;
+      font-size: 0.8rem;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      color: #fff;
+      background: var(--blue);
+      border: 3px solid var(--box-edge);
+      border-radius: 0.5rem;
+    }
+
+    .lead { padding-top: 1.2rem; }
+
+    .hint { margin: 0 0 0.6rem; font-size: 0.9rem; color: var(--ink-soft); }
+
+    footer {
+      margin-top: 1.25rem;
+      text-align: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    footer span {
+      display: inline-block;
+      padding: 0.3rem 0.9rem;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 999px;
+    }
 
     .sr-only {
       position: absolute;
@@ -178,15 +537,227 @@
 
     [hidden] { display: none !important; }
 
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { animation: none !important; }
+    @media (max-width: 30rem) {
+      .critters { flex-wrap: wrap; row-gap: 0.6rem; column-gap: 0.1rem; }
+      .critters li.star { order: -1; flex-basis: 100%; }
+      .critter { width: 3.2rem; }
+      .critters .mascot { width: 7rem; }
+      .nameplate { padding: 0.05rem 0.35rem; font-size: 0.6rem; }
+      .share { flex-wrap: wrap; }
+      .share button { width: 100%; }
     }
   </style>
 </head>
 <body>
+  <!-- Sprite of original parody critters, shared by the header and the animated backdrop -->
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <radialGradient id="g-orange" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffd09b"/><stop offset="0.45" stop-color="#ff8f2e"/><stop offset="1" stop-color="#d9480f"/></radialGradient>
+      <linearGradient id="g-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#f59f00"/></linearGradient>
+      <linearGradient id="g-cream" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ffe0b2"/></linearGradient>
+      <radialGradient id="g-green" cx="0.35" cy="0.3" r="0.8"><stop offset="0" stop-color="#e6fcf5"/><stop offset="0.45" stop-color="#69db7c"/><stop offset="1" stop-color="#2b8a3e"/></radialGradient>
+      <linearGradient id="g-leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b2f2bb"/><stop offset="1" stop-color="#2f9e44"/></linearGradient>
+      <radialGradient id="g-purple" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#f3f0ff"/><stop offset="0.45" stop-color="#b197fc"/><stop offset="1" stop-color="#6741d9"/></radialGradient>
+      <linearGradient id="g-grey" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9ecef"/><stop offset="1" stop-color="#7d8794"/></linearGradient>
+      <radialGradient id="g-pink" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#fff0f6"/><stop offset="0.45" stop-color="#f783ac"/><stop offset="1" stop-color="#c2255c"/></radialGradient>
+      <radialGradient id="g-yellow" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#fffbe6"/><stop offset="0.45" stop-color="#ffe066"/><stop offset="1" stop-color="#f08c00"/></radialGradient>
+      <radialGradient id="g-ember" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#ffe3e3"/><stop offset="0.45" stop-color="#ff8787"/><stop offset="1" stop-color="#c92a2a"/></radialGradient>
+      <linearGradient id="g-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#f03e3e"/><stop offset="0.5" stop-color="#ff922b"/><stop offset="1" stop-color="#ffec99"/></linearGradient>
+      <radialGradient id="g-blue" cx="0.35" cy="0.3" r="0.85"><stop offset="0" stop-color="#f1f9ff"/><stop offset="0.45" stop-color="#74c0fc"/><stop offset="1" stop-color="#1864ab"/></radialGradient>
+      <g id="eye">
+        <ellipse rx="5" ry="6" fill="#1f2433"/>
+        <circle cx="-1.6" cy="-2.2" r="2" fill="#fff"/>
+        <circle cx="1.8" cy="2" r="1" fill="#fff"/>
+      </g>
+
+      <symbol id="cr-karp" viewBox="0 0 160 120">
+        <g stroke="#7c2d12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M36 60 C18 46 8 28 12 12 C30 18 44 30 54 46 Z" fill="url(#g-gold)"/>
+          <path d="M36 60 C18 74 8 92 12 108 C30 102 44 90 54 74 Z" fill="url(#g-gold)"/>
+          <path d="M64 28 C64 12 74 4 84 10 C88 2 100 2 104 10 C112 6 120 12 116 26 C100 22 82 24 64 28 Z" fill="url(#g-gold)"/>
+          <ellipse cx="90" cy="62" rx="52" ry="38" fill="url(#g-orange)"/>
+          <path d="M52 76 C70 100 116 100 138 76 C130 96 96 104 64 92 Z" fill="url(#g-cream)" stroke="none"/>
+          <path d="M84 80 C80 96 92 104 102 98 C100 88 94 82 84 80 Z" fill="url(#g-gold)"/>
+          <path d="M136 66 C150 60 156 46 150 34" fill="none"/>
+          <path d="M136 76 C150 82 156 96 148 106" fill="none"/>
+          <ellipse cx="146" cy="72" rx="5" ry="7" fill="#ffc9c9"/>
+        </g>
+        <path d="M24 30 L42 50 M22 92 L42 70" stroke="#e8590c" stroke-width="2" opacity="0.6"/>
+        <path d="M66 52 q7 7 14 0 M82 52 q7 7 14 0 M58 66 q7 7 14 0 M74 66 q7 7 14 0 M90 66 q7 7 14 0" fill="none" stroke="#c2410c" stroke-width="2" opacity="0.55"/>
+        <ellipse cx="80" cy="38" rx="20" ry="7" fill="#fff" opacity="0.5" transform="rotate(-14 80 38)"/>
+        <circle cx="116" cy="52" r="12" fill="#fff" stroke="#7c2d12" stroke-width="3"/>
+        <use href="#eye" x="118" y="53"/>
+        <ellipse cx="120" cy="74" rx="6" ry="3.5" fill="#ff6b6b" opacity="0.45"/>
+      </symbol>
+
+      <symbol id="cr-sprintling" viewBox="0 0 100 100">
+        <g stroke="#1f2433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M50 34 V26" fill="none"/>
+          <path d="M50 26 C40 10 22 10 18 20 C30 26 40 28 50 26 Z" fill="url(#g-leaf)"/>
+          <path d="M50 26 C60 8 80 8 84 18 C72 26 60 28 50 26 Z" fill="url(#g-leaf)"/>
+          <ellipse cx="38" cy="90" rx="8" ry="4" fill="#2f9e44"/>
+          <ellipse cx="62" cy="90" rx="8" ry="4" fill="#2f9e44"/>
+          <ellipse cx="50" cy="62" rx="36" ry="30" fill="url(#g-green)"/>
+          <path d="M42 70 Q50 78 58 70" fill="none"/>
+        </g>
+        <path d="M24 18 Q34 20 46 25 M76 16 Q66 20 54 25" stroke="#2b8a3e" stroke-width="1.5" fill="none"/>
+        <ellipse cx="38" cy="44" rx="12" ry="5" fill="#fff" opacity="0.6" transform="rotate(-20 38 44)"/>
+        <use href="#eye" x="38" y="60"/><use href="#eye" x="62" y="60"/>
+        <ellipse cx="27" cy="70" rx="5" ry="3" fill="#f783ac" opacity="0.7"/>
+        <ellipse cx="73" cy="70" rx="5" ry="3" fill="#f783ac" opacity="0.7"/>
+      </symbol>
+
+      <symbol id="cr-scopecreep" viewBox="0 0 100 100">
+        <g stroke="#1f2433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M18 90 V48 C18 24 32 10 50 10 C68 10 82 24 82 48 V90 L72 80 L61 90 L50 80 L39 90 L28 80 Z" fill="url(#g-purple)"/>
+          <path d="M18 56 C8 56 6 46 12 42" fill="none"/>
+          <path d="M82 56 C92 56 94 46 88 42" fill="none"/>
+          <path d="M38 62 Q50 72 64 58" fill="#5f3dc4"/>
+        </g>
+        <ellipse cx="36" cy="26" rx="10" ry="5" fill="#fff" opacity="0.6" transform="rotate(-30 36 26)"/>
+        <use href="#eye" x="38" y="44"/><use href="#eye" x="62" y="44"/>
+        <path d="M86 8 v12 M80 14 h12" stroke="#7048e8" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M8 22 v8 M4 26 h8" stroke="#7048e8" stroke-width="2.5" stroke-linecap="round"/>
+      </symbol>
+
+      <symbol id="cr-blockr" viewBox="0 0 100 100">
+        <g stroke="#1f2433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <rect x="14" y="22" width="72" height="66" rx="14" fill="url(#g-grey)"/>
+          <path d="M28 22 C30 12 40 12 42 20 C46 10 56 12 56 22 Z" fill="url(#g-leaf)"/>
+          <path d="M26 38 L40 42 M74 38 L60 42" fill="none"/>
+          <path d="M38 70 Q44 66 50 70 Q56 74 62 70" fill="none"/>
+        </g>
+        <rect x="20" y="28" width="60" height="10" rx="5" fill="#fff" opacity="0.45"/>
+        <path d="M22 78 L30 72 L28 66 M76 56 L70 62 L74 68" stroke="#5c6670" stroke-width="2" fill="none" stroke-linecap="round"/>
+        <use href="#eye" x="36" y="52"/><use href="#eye" x="64" y="52"/>
+      </symbol>
+
+      <symbol id="cr-velocitea" viewBox="0 0 100 100">
+        <path d="M38 24 C32 16 42 12 36 4 M54 24 C48 16 58 12 52 4" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity="0.9"/>
+        <g stroke="#1f2433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <ellipse cx="48" cy="88" rx="40" ry="8" fill="url(#g-cream)"/>
+          <path d="M76 40 C94 38 96 66 74 64" fill="none" stroke-width="8"/>
+          <path d="M76 40 C94 38 96 66 74 64" fill="none" stroke="#f783ac" stroke-width="3"/>
+          <path d="M16 32 H80 V50 C80 70 66 84 48 84 C30 84 16 70 16 50 Z" fill="url(#g-pink)"/>
+          <ellipse cx="48" cy="32" rx="32" ry="6" fill="#a0522d"/>
+          <path d="M40 66 Q48 74 56 66" fill="none"/>
+          <path d="M2 50 H10 M0 60 H9 M4 70 H12" fill="none" stroke-width="2.5"/>
+        </g>
+        <ellipse cx="30" cy="46" rx="5" ry="10" fill="#fff" opacity="0.5" transform="rotate(15 30 46)"/>
+        <use href="#eye" x="38" y="54"/><use href="#eye" x="58" y="54"/>
+      </symbol>
+
+      <symbol id="cr-sparkpuff" viewBox="0 0 100 100">
+        <g stroke="#1f2433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M54 4 L40 26 L50 26 L44 42 L64 18 L53 18 Z" fill="#ffd43b"/>
+          <path d="M30 86 C12 86 8 66 22 60 C14 44 30 30 42 38 C46 22 68 22 72 38 C86 30 98 46 88 60 C100 68 92 86 76 86 Z" fill="url(#g-yellow)"/>
+          <path d="M42 70 Q50 78 58 70" fill="none"/>
+          <path d="M6 40 L12 46 L8 50 L14 56 M94 40 L88 46 L92 50 L86 56" fill="none" stroke="#339af0" stroke-width="2.5"/>
+        </g>
+        <ellipse cx="40" cy="44" rx="10" ry="4.5" fill="#fff" opacity="0.65" transform="rotate(-20 40 44)"/>
+        <use href="#eye" x="40" y="60"/><use href="#eye" x="60" y="60"/>
+        <ellipse cx="28" cy="70" rx="5" ry="3" fill="#ff922b" opacity="0.55"/>
+        <ellipse cx="72" cy="70" rx="5" ry="3" fill="#ff922b" opacity="0.55"/>
+      </symbol>
+
+      <symbol id="cr-embercub" viewBox="0 0 100 100">
+        <g stroke="#1f2433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M50 4 C38 16 36 28 44 36 C42 26 50 22 52 16 C56 26 64 28 60 38 C70 30 66 14 50 4 Z" fill="url(#g-flame)"/>
+          <circle cx="26" cy="34" r="11" fill="url(#g-ember)"/>
+          <circle cx="74" cy="34" r="11" fill="url(#g-ember)"/>
+          <circle cx="50" cy="60" r="34" fill="url(#g-ember)"/>
+          <ellipse cx="50" cy="74" rx="16" ry="11" fill="url(#g-cream)"/>
+          <ellipse cx="50" cy="68" rx="4.5" ry="3" fill="#1f2433"/>
+          <path d="M44 76 Q50 82 56 76" fill="none"/>
+        </g>
+        <circle cx="26" cy="34" r="4.5" fill="#ffa8a8"/>
+        <circle cx="74" cy="34" r="4.5" fill="#ffa8a8"/>
+        <ellipse cx="36" cy="40" rx="10" ry="4.5" fill="#fff" opacity="0.55" transform="rotate(-25 36 40)"/>
+        <use href="#eye" x="38" y="56"/><use href="#eye" x="62" y="56"/>
+      </symbol>
+
+      <symbol id="cr-bubbloon" viewBox="0 0 100 100">
+        <g fill="none" stroke-linecap="round">
+          <path d="M30 60 C26 72 36 78 30 92 M44 62 C42 74 50 80 46 94 M58 62 C60 74 52 80 56 94 M72 60 C76 72 66 78 72 92" stroke="#1f2433" stroke-width="8"/>
+          <path d="M30 60 C26 72 36 78 30 92 M44 62 C42 74 50 80 46 94 M58 62 C60 74 52 80 56 94 M72 60 C76 72 66 78 72 92" stroke="#74c0fc" stroke-width="3.5"/>
+        </g>
+        <g stroke="#1f2433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M14 58 C14 30 30 12 50 12 C70 12 86 30 86 58 C80 66 74 58 68 64 C62 58 56 66 50 62 C44 66 38 58 32 64 C26 58 20 66 14 58 Z" fill="url(#g-blue)"/>
+          <path d="M42 46 Q50 54 58 46" fill="none"/>
+        </g>
+        <ellipse cx="34" cy="28" rx="12" ry="6" fill="#fff" opacity="0.7" transform="rotate(-30 34 28)"/>
+        <use href="#eye" x="38" y="38"/><use href="#eye" x="62" y="38"/>
+        <circle cx="88" cy="16" r="5" fill="none" stroke="#fff" stroke-width="2"/>
+        <circle cx="94" cy="6" r="3" fill="none" stroke="#fff" stroke-width="2"/>
+      </symbol>
+
+      <symbol id="cr-leaflet" viewBox="0 0 100 100">
+        <g stroke="#1f2433" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M48 26 C40 10 46 2 56 4 C54 12 54 18 48 26 Z" fill="url(#g-leaf)"/>
+          <path d="M24 56 C6 52 0 36 6 26 C18 32 26 42 28 52 Z" fill="url(#g-leaf)"/>
+          <path d="M76 56 C94 52 100 36 94 26 C82 32 74 42 72 52 Z" fill="url(#g-leaf)"/>
+          <path d="M40 88 L38 96 M60 88 L62 96" fill="none" stroke="#f08c00"/>
+          <circle cx="50" cy="58" r="30" fill="url(#g-green)"/>
+          <ellipse cx="50" cy="70" rx="16" ry="12" fill="url(#g-cream)"/>
+          <path d="M44 58 L56 58 L50 66 Z" fill="#ffa94d"/>
+        </g>
+        <ellipse cx="38" cy="40" rx="9" ry="4" fill="#fff" opacity="0.6" transform="rotate(-25 38 40)"/>
+        <use href="#eye" x="40" y="48"/><use href="#eye" x="60" y="48"/>
+      </symbol>
+    </defs>
+  </svg>
+  <div class="scene" aria-hidden="true">
+    <span class="sun"></span>
+    <div class="clouds">
+      <span class="cloud"></span>
+      <span class="cloud"></span>
+      <span class="cloud"></span>
+      <span class="cloud"></span>
+    </div>
+    <div class="floaters">
+      <svg class="floater sparkpuff" viewBox="0 0 100 100"><use href="#cr-sparkpuff"/></svg>
+      <svg class="floater bubbloon" viewBox="0 0 100 100"><use href="#cr-bubbloon"/></svg>
+      <svg class="floater embercub" viewBox="0 0 100 100"><use href="#cr-embercub"/></svg>
+      <svg class="floater leaflet" viewBox="0 0 100 100"><use href="#cr-leaflet"/></svg>
+      <svg class="leaper" viewBox="0 0 160 120"><use href="#cr-karp"/></svg>
+    </div>
+    <div class="bubbles">
+      <span class="bubble"></span>
+      <span class="bubble"></span>
+      <span class="bubble"></span>
+      <span class="bubble"></span>
+      <span class="bubble"></span>
+      <span class="bubble"></span>
+      <span class="bubble"></span>
+    </div>
+    <div class="sparkles">
+      <span class="sparkle">&#10022;</span>
+      <span class="sparkle">&#10022;</span>
+      <span class="sparkle">&#10022;</span>
+      <span class="sparkle">&#10022;</span>
+      <span class="sparkle">&#10022;</span>
+    </div>
+    <div class="hills">
+      <span class="hill back"></span>
+      <span class="hill front"></span>
+    </div>
+  </div>
   <main>
-    <h1><span>Planning Poker</span></h1>
-    <p class="lead">Join your team's room and agree on an estimate together.</p>
+    <header>
+      <ul class="critters" aria-hidden="true">
+        <li><svg class="critter" viewBox="0 0 100 100"><use href="#cr-sprintling"/></svg><span class="nameplate">Sprintling</span></li>
+        <li><svg class="critter" viewBox="0 0 100 100"><use href="#cr-scopecreep"/></svg><span class="nameplate">Scopecreep</span></li>
+        <li class="star"><svg class="critter mascot" viewBox="0 0 160 120"><use href="#cr-karp"/></svg><span class="nameplate">Team mascot</span></li>
+        <li><svg class="critter" viewBox="0 0 100 100"><use href="#cr-blockr"/></svg><span class="nameplate">Blockr</span></li>
+        <li><svg class="critter" viewBox="0 0 100 100"><use href="#cr-velocitea"/></svg><span class="nameplate">Velocitea</span></li>
+      </ul>
+      <h1>Magikarp <small>Poker Planning</small></h1>
+      <p class="tagline">Gotta estimate &rsquo;em all!</p>
+      <div class="lead dialog">
+        <span class="speaker" aria-hidden="true">Prof. Backlog</span>
+        <p style="margin:0">Hello there! Welcome to the world of ESTIMATION! A wild user story appeared&hellip; gather your party and pick its points together.</p>
+      </div>
+    </header>
 
     <div id="notice" class="notice" role="alert" hidden>
       <span id="notice-text"></span>
@@ -194,30 +765,32 @@
     </div>
 
     <section id="join" class="panel" hidden aria-labelledby="join-title">
-      <h2 id="join-title">Enter your name to join</h2>
+      <h2 id="join-title">What&rsquo;s your name, trainer?</h2>
       <form id="join-form" novalidate>
         <div class="form-row">
           <label for="name">Display name</label>
-          <input type="text" id="name" name="name" autocomplete="nickname" aria-describedby="name-error" required>
+          <p class="hint" id="name-hint">This is what your party sees. Up to 32 characters.</p>
+          <input type="text" id="name" name="name" autocomplete="nickname" aria-describedby="name-hint name-error" required>
           <p id="name-error" class="message" role="alert"></p>
         </div>
-        <button type="submit" id="join-button">Join room</button>
+        <button type="submit" id="join-button">Join the room!</button>
       </form>
     </section>
 
-    <p id="connecting" class="status" role="status" hidden>Connecting to the room…</p>
+    <p id="connecting" class="status" role="status" hidden>Swimming upstream to your room&hellip;</p>
 
     <section id="room" class="panel" hidden aria-labelledby="room-title">
-      <h2 id="room-title">Invite your team</h2>
+      <h2 id="room-title">Invite your party</h2>
       <div class="share">
         <label for="share-link" class="sr-only">Link to share with your team</label>
         <input type="text" id="share-link" readonly>
-        <button type="button" id="copy-button" class="secondary">Copy link</button>
+        <button type="button" id="copy-button" class="secondary">Copy invite link</button>
       </div>
       <p id="copy-status" class="status" role="status"></p>
-      <h2 id="roster-title">In the room</h2>
+      <h2 id="roster-title">Trainers in the room</h2>
       <ul id="roster" class="roster" aria-labelledby="roster-title"></ul>
     </section>
+    <footer><span>Magikarp used SPLASH! It&rsquo;s super effective at estimating.</span></footer>
   </main>
 
   <script>
@@ -285,9 +858,9 @@
 
       function validateName(raw) {
         var name = raw.trim();
-        if (name.length === 0) return { error: 'Please enter a display name to join.' };
+        if (name.length === 0) return { error: 'Every trainer needs a name! Please enter a display name to join.' };
         if (name.length > NAME_MAX_LENGTH) {
-          return { error: 'That name is too long. Please use ' + NAME_MAX_LENGTH + ' characters or fewer.' };
+          return { error: 'Whoa, that name won\u2019t fit on your trainer card! Please use ' + NAME_MAX_LENGTH + ' characters or fewer.' };
         }
         return { name: name };
       }
@@ -316,10 +889,16 @@
         var labels = displayLabels(state.users);
         state.users.forEach(function (user, i) {
           var li = document.createElement('li');
+          var avatar = document.createElement('span');
+          avatar.className = 'avatar';
+          avatar.setAttribute('aria-hidden', 'true');
+          avatar.textContent = user.name.trim().charAt(0).toUpperCase();
+          li.appendChild(avatar);
           var label = document.createElement('span');
+          label.className = 'name';
           label.textContent = labels[i];
           li.appendChild(label);
-          if (user.id === state.hostId) li.appendChild(makeTag('Facilitator', 'host'));
+          if (user.id === state.hostId) li.appendChild(makeTag('\u2605 Facilitator', 'host'));
           if (user.id === session.userId) li.appendChild(makeTag('You', 'me'));
           els.roster.appendChild(li);
         });
@@ -373,11 +952,11 @@
           if (!opened) {
             // The browser does not expose the HTTP status of a rejected upgrade,
             // so a full room and an unreachable server cannot be told apart here.
-            showNotice('We couldn\u2019t join this room. It may be full, or the connection to the server failed. ' +
+            showNotice('We couldn\u2019t join this room. It may be full, or the server is having a nap. ' +
               'Please try again in a moment, or ask your facilitator for a new link.', 'Try again', showJoinForm);
             show(els.connecting, false);
           } else {
-            showNotice('You\u2019ve left the room because the connection was lost. ' +
+            showNotice('Your connection fled the battle, so you\u2019ve left the room. ' +
               'Joining again adds you as a new participant.', 'Join again', showJoinForm);
             show(els.room, false);
           }
@@ -407,7 +986,7 @@
         }
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(link).then(function () {
-            els['copy-status'].textContent = 'Link copied. Send it to your teammates.';
+            els['copy-status'].textContent = 'Link copied! Send it to your party.';
           }, fallback);
         } else {
           fallback();
@@ -427,7 +1006,7 @@
 
         requested = requested.trim().toLowerCase();
         if (!isValidRoomId(requested)) {
-          showNotice('This room link isn\u2019t valid. Check that you copied the whole link, or start a new room.',
+          showNotice('Hmm, this room link isn\u2019t valid. Check that you copied the whole link, or start a new room.',
             'Start a new room', function () { location.href = appUrl(); });
           return;
         }
