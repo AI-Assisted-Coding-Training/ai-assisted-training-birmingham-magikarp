@@ -397,7 +397,7 @@
 
     .deck {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));
       gap: 0.7rem;
       margin: 0 0 0.9rem;
       padding: 0.4rem 0 0;
@@ -413,7 +413,7 @@
       gap: 0.15rem;
       width: 100%;
       height: 100%;
-      min-height: 7rem;
+      min-height: 9.5rem;
       padding: 0.4rem 0.25rem;
       font-size: 1.6rem;
       font-weight: 900;
@@ -429,6 +429,17 @@
     .card-icon { font-size: 1.3rem; }
     .card-value { font-size: 1.6rem; }
     .card-name { font-size: 0.72rem; letter-spacing: 0.02em; overflow-wrap: anywhere; }
+    .card-desc {
+      margin-top: 0.2rem;
+      padding-top: 0.25rem;
+      font-size: 0.68rem;
+      font-weight: 600;
+      line-height: 1.2;
+      color: var(--ink-soft);
+      border-top: 2px dotted var(--line);
+      overflow-wrap: break-word;
+      hyphens: auto;
+    }
     #deck-warning { margin: 0 0 0.8rem; }
     #new-room-button { margin: 0 0 1rem; }
 
@@ -665,7 +676,7 @@
       .critters .mascot { width: 7rem; }
       .nameplate { padding: 0.05rem 0.35rem; font-size: 0.6rem; }
       .deck { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
-      button.card-btn { min-height: 6.2rem; }
+      button.card-btn { min-height: 9rem; }
       .share { flex-wrap: wrap; }
       .share button { width: 100%; }
     }
@@ -991,21 +1002,21 @@
       var HOST_ERRORS = ['Only the host can reveal votes', 'Only the host can reset votes',
         'Votes are already revealed', 'Votes are already reset', 'Invalid reveal message', 'Invalid reset message'];
       var DECK_ID = 'pokemon';
-      // Values, Pokémon and icons come from docs/Pokémon Planning Poker.md.
+      // Values, Pokémon, icons and meanings come from docs/Pokémon Planning Poker.md.
       var DECK = [
-        { value: '0', name: 'Ditto', icon: '\uD83E\uDEE5', points: true },
-        { value: '\u00BD', name: 'Magikarp', icon: '\uD83D\uDC1F', points: true },
-        { value: '1', name: 'Pichu', icon: '\u26A1', points: true },
-        { value: '2', name: 'Pikachu', icon: '\u26A1', points: true },
-        { value: '3', name: 'Charmander', icon: '\uD83D\uDD25', points: true },
-        { value: '5', name: 'Charmeleon', icon: '\uD83D\uDD25', points: true },
-        { value: '8', name: 'Charizard', icon: '\uD83D\uDC09', points: true },
-        { value: '13', name: 'Gyarados', icon: '\uD83C\uDF0A', points: true },
-        { value: '20', name: 'Snorlax', icon: '\uD83D\uDE34', points: true },
-        { value: '40', name: 'Mewtwo', icon: '\uD83E\uDDEC', points: true },
-        { value: '100', name: 'Arceus', icon: '\u2728', points: true },
-        { value: '?', name: 'Unown', icon: '\u2753', points: false },
-        { value: '\u2615', name: 'Pok\u00E9mon Centre', icon: '\uD83C\uDFE5', points: false }
+        { value: '0', name: 'Ditto', icon: '\uD83E\uDEE5', points: true, meaning: 'Already done, or nothing to do' },
+        { value: '\u00BD', name: 'Magikarp', icon: '\uD83D\uDC1F', points: true, meaning: 'Barely any effort' },
+        { value: '1', name: 'Pichu', icon: '\u26A1', points: true, meaning: 'Tiny, well understood' },
+        { value: '2', name: 'Pikachu', icon: '\u26A1', points: true, meaning: 'Small and straightforward' },
+        { value: '3', name: 'Charmander', icon: '\uD83D\uDD25', points: true, meaning: 'Small with a bit of heat' },
+        { value: '5', name: 'Charmeleon', icon: '\uD83D\uDD25', points: true, meaning: 'Medium, some unknowns' },
+        { value: '8', name: 'Charizard', icon: '\uD83D\uDC09', points: true, meaning: 'Big, needs focus' },
+        { value: '13', name: 'Gyarados', icon: '\uD83C\uDF0A', points: true, meaning: 'Large and a bit wild' },
+        { value: '20', name: 'Snorlax', icon: '\uD83D\uDE34', points: true, meaning: 'Huge and blocks the path. Should we split it?' },
+        { value: '40', name: 'Mewtwo', icon: '\uD83E\uDDEC', points: true, meaning: 'Very large and risky' },
+        { value: '100', name: 'Arceus', icon: '\u2728', points: true, meaning: 'Epic. This isn\u2019t a story.' },
+        { value: '?', name: 'Unown', icon: '\u2753', points: false, meaning: 'I don\u2019t understand this story' },
+        { value: '\u2615', name: 'Pok\u00E9mon Centre', icon: '\uD83C\uDFE5', points: false, meaning: 'I need a break' }
       ];
 
       var els = {};
@@ -1143,9 +1154,9 @@
           button.type = 'button';
           button.className = 'card-btn';
           button.dataset.value = card.value;
-          button.setAttribute('aria-label', 'Vote ' + cardLabel(card.value));
+          button.setAttribute('aria-label', 'Vote ' + cardLabel(card.value) + ': ' + card.meaning);
           button.setAttribute('aria-pressed', 'false');
-          [['card-icon', card.icon], ['card-value', card.value], ['card-name', card.name]].forEach(function (part) {
+          [['card-icon', card.icon], ['card-value', card.value], ['card-name', card.name], ['card-desc', card.meaning]].forEach(function (part) {
             var span = document.createElement('span');
             span.className = part[0];
             span.textContent = part[1];
