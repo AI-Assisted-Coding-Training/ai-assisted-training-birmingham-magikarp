@@ -4,17 +4,22 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Planning Poker — a web app for agile estimation.">
-  <meta name="theme-color" content="#0f0b24">
-  <title>Planning Poker</title>
+  <meta name="theme-color" content="#093258">
+  <title>Magikarp Poker Planning</title>
   <style>
     :root {
-      --bg: #0f0b24;
-      --text: #f3f0ff;
-      --muted: #b4acd9;
-      --accent: #7c5cff;
-      --accent-2: #ff5cb8;
-      --accent-3: #2de2c4;
-      --error: #ff8a8a;
+      --sea-top: #1769b3;
+      --sea-bottom: #093258;
+      --on-sea: #ffffff;
+      --card: #fffaf0;
+      --ink: #12263f;
+      --ink-soft: #3d526b;
+      --line: #b9c9dc;
+      --orange: #c2410c;
+      --orange-dark: #9a3412;
+      --water: #0b6aa8;
+      --error: #b42318;
+      --error-bg: #fdecea;
       --gold: #ffd166;
     }
 
@@ -28,13 +33,11 @@
       justify-content: center;
       padding: 2rem 1rem;
       overflow-x: hidden;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      color: var(--text);
+      font-family: "Segoe UI", "Aptos", system-ui, -apple-system, Roboto, sans-serif;
+      color: var(--ink);
       background:
-        radial-gradient(60rem 40rem at 15% 10%, rgba(124, 92, 255, 0.35), transparent 60%),
-        radial-gradient(50rem 35rem at 90% 90%, rgba(255, 92, 184, 0.28), transparent 60%),
-        radial-gradient(40rem 30rem at 80% 5%, rgba(45, 226, 196, 0.18), transparent 60%),
-        var(--bg);
+        radial-gradient(40rem 20rem at 85% 0%, rgba(255, 255, 255, 0.18), transparent 60%),
+        linear-gradient(180deg, var(--sea-top), var(--sea-bottom));
       background-attachment: fixed;
     }
 
@@ -45,44 +48,35 @@
       max-width: 36rem;
     }
 
+    header { text-align: center; margin-bottom: 1.5rem; }
+
+    .mascot { width: 9rem; height: auto; margin-bottom: 0.25rem; }
+
     h1 {
-      margin: 0 0 0.5rem;
-      font-size: clamp(2rem, 6vw, 3rem);
+      margin: 0 0 0.4rem;
+      font-size: clamp(2rem, 7vw, 3rem);
       line-height: 1.1;
-      letter-spacing: -0.02em;
-      text-align: center;
-    }
-
-    h1 span {
-      background: linear-gradient(90deg, var(--accent-3), var(--accent), var(--accent-2), var(--accent-3));
-      background-size: 300% 100%;
-      -webkit-background-clip: text;
-      background-clip: text;
-      -webkit-text-fill-color: transparent;
-      color: transparent;
-      animation: shimmer 6s linear infinite;
-    }
-
-    @keyframes shimmer {
-      to { background-position: 300% 0; }
+      letter-spacing: -0.01em;
+      color: var(--gold);
+      text-shadow: 0 2px 0 rgba(9, 50, 88, 0.6);
     }
 
     .lead {
-      margin: 0 auto 1.5rem;
+      margin: 0 auto;
       font-size: 1.05rem;
       line-height: 1.5;
-      text-align: center;
-      color: var(--muted);
+      color: var(--on-sea);
     }
 
     .panel {
       padding: 1.5rem;
-      background: rgba(255, 255, 255, 0.07);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 1rem;
+      background: var(--card);
+      border: 3px solid var(--gold);
+      border-radius: 1.25rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
     }
 
-    h2 { margin: 0 0 1rem; font-size: 1.2rem; }
+    h2 { margin: 0 0 1rem; font-size: 1.2rem; color: var(--ink); }
 
     label { display: block; margin-bottom: 0.4rem; font-weight: 600; }
 
@@ -90,15 +84,15 @@
       width: 100%;
       padding: 0.7rem 0.9rem;
       font: inherit;
-      color: var(--text);
-      background: rgba(0, 0, 0, 0.3);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: var(--ink);
+      background: #fff;
+      border: 2px solid var(--line);
       border-radius: 0.6rem;
     }
 
     input[type="text"][aria-invalid="true"] { border-color: var(--error); }
 
-    :focus-visible { outline: 3px solid var(--accent-3); outline-offset: 2px; }
+    :focus-visible { outline: 3px solid var(--water); outline-offset: 2px; }
 
     button {
       padding: 0.7rem 1.2rem;
@@ -106,15 +100,20 @@
       font-weight: 700;
       color: #fff;
       cursor: pointer;
-      background: linear-gradient(90deg, var(--accent), var(--accent-2));
-      border: 0;
+      background: var(--orange);
+      border: 2px solid var(--orange-dark);
       border-radius: 0.6rem;
     }
 
+    button:hover:not(:disabled) { background: var(--orange-dark); }
+
     button.secondary {
-      background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: var(--ink);
+      background: #fff;
+      border: 2px solid var(--water);
     }
+
+    button.secondary:hover:not(:disabled) { background: #e6f1fa; }
 
     button:disabled { opacity: 0.6; cursor: not-allowed; }
 
@@ -131,12 +130,15 @@
     .notice {
       margin: 0 0 1rem;
       padding: 0.8rem 1rem;
-      background: rgba(255, 107, 107, 0.12);
-      border: 1px solid rgba(255, 107, 107, 0.5);
-      border-radius: 0.6rem;
+      color: var(--ink);
+      background: var(--error-bg);
+      border: 2px solid var(--error);
+      border-radius: 0.8rem;
     }
 
-    .status { color: var(--muted); }
+    .status { color: var(--ink-soft); }
+
+    #connecting { color: var(--on-sea); text-align: center; }
 
     .share { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
     .share input { flex: 1; min-width: 0; }
@@ -150,8 +152,9 @@
       gap: 0.5rem;
       padding: 0.6rem 0.8rem;
       margin-bottom: 0.5rem;
-      background: rgba(255, 255, 255, 0.07);
-      border-radius: 0.6rem;
+      background: #e8f3fb;
+      border: 1px solid var(--line);
+      border-radius: 0.8rem;
       overflow-wrap: anywhere;
     }
 
@@ -164,8 +167,8 @@
       border-radius: 999px;
     }
 
-    .tag.host { color: #1a1300; background: var(--gold); }
-    .tag.me { color: var(--accent-3); border: 1px solid var(--accent-3); }
+    .tag.host { color: #3b2a00; background: var(--gold); }
+    .tag.me { color: var(--water); background: #fff; border: 1px solid var(--water); }
 
     .sr-only {
       position: absolute;
@@ -185,8 +188,25 @@
 </head>
 <body>
   <main>
-    <h1><span>Planning Poker</span></h1>
-    <p class="lead">Join your team's room and agree on an estimate together.</p>
+    <header>
+      <svg class="mascot" viewBox="0 0 160 120" aria-hidden="true" focusable="false">
+        <!-- Original illustration: a cheerful orange koi-style fish -->
+        <path d="M30 62 C12 50 6 32 10 20 C24 24 38 34 48 48 Z" fill="#f59e0b" stroke="#9a3412" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M30 62 C12 74 6 92 10 104 C24 100 38 90 48 76 Z" fill="#f59e0b" stroke="#9a3412" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M62 30 C70 10 92 6 104 22 C92 24 76 28 62 30 Z" fill="#ffd166" stroke="#9a3412" stroke-width="3" stroke-linejoin="round"/>
+        <ellipse cx="88" cy="62" rx="52" ry="38" fill="#f97316" stroke="#9a3412" stroke-width="3"/>
+        <path d="M52 70 C70 96 114 98 136 74 C128 100 90 106 62 92 Z" fill="#fff1d6"/>
+        <path d="M128 52 C142 46 150 36 148 26" fill="none" stroke="#9a3412" stroke-width="3" stroke-linecap="round"/>
+        <path d="M130 70 C144 74 152 84 150 94" fill="none" stroke="#9a3412" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="112" cy="54" r="9" fill="#fff" stroke="#9a3412" stroke-width="2.5"/>
+        <circle cx="114" cy="55" r="4" fill="#12263f"/>
+        <path d="M118 76 C124 82 132 82 138 76" fill="none" stroke="#9a3412" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="148" cy="12" r="4" fill="none" stroke="#fff" stroke-width="2" opacity="0.8"/>
+        <circle cx="140" cy="4" r="2.5" fill="none" stroke="#fff" stroke-width="2" opacity="0.8"/>
+      </svg>
+      <h1>Magikarp Poker Planning</h1>
+      <p class="lead">Dive in, vote together and agree on an estimate with your team.</p>
+    </header>
 
     <div id="notice" class="notice" role="alert" hidden>
       <span id="notice-text"></span>
