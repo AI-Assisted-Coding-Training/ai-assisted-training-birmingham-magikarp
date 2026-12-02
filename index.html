@@ -40,20 +40,131 @@
       overflow-x: hidden;
       font-family: ui-rounded, "Trebuchet MS", "Segoe UI", "Aptos", system-ui, sans-serif;
       color: var(--ink);
-      background:
-        radial-gradient(ellipse 9rem 2.6rem at 14% 14%, #fff 98%, transparent),
-        radial-gradient(ellipse 5rem 2rem at 20% 11%, #fff 98%, transparent),
-        radial-gradient(ellipse 11rem 3rem at 86% 24%, #fff 98%, transparent),
-        radial-gradient(ellipse 6rem 2.2rem at 80% 20%, #fff 98%, transparent),
-        radial-gradient(circle at 6% 42%, #ffe45c 0 0.35rem, transparent 0.4rem),
-        radial-gradient(circle at 94% 52%, #fff 0 0.3rem, transparent 0.35rem),
-        radial-gradient(circle at 10% 60%, #fff 0 0.25rem, transparent 0.3rem),
-        radial-gradient(circle at 90% 8%, #ffe45c 0 0.4rem, transparent 0.45rem),
-        radial-gradient(circle at 50% 4%, #fff 0 0.2rem, transparent 0.25rem),
-        radial-gradient(ellipse 70% 9rem at 20% 100%, var(--grass-dark) 98%, transparent),
-        radial-gradient(ellipse 80% 8rem at 85% 100%, var(--grass) 98%, transparent),
-        linear-gradient(180deg, var(--sky-top), var(--sky-mid) 55%, var(--sky-bottom));
-      background-attachment: fixed;
+      background: var(--sky-mid);
+    }
+
+    /* Decorative animated backdrop; motion is transform/opacity only */
+    .scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: linear-gradient(180deg, var(--sky-top), var(--sky-mid) 30%, var(--sky-bottom) 50%, #ffe0a8 70%, var(--sky-top));
+      background-size: 100% 300%;
+      animation: sky-shift 24s ease-in-out infinite alternate;
+    }
+
+    @keyframes sky-shift {
+      from { background-position: 0 0; }
+      to { background-position: 0 60%; }
+    }
+
+    .cloud {
+      position: absolute;
+      left: -16rem;
+      width: 11rem;
+      height: 3rem;
+      background: #fff;
+      border-radius: 999px;
+      opacity: 0.95;
+      animation: drift var(--dur) linear infinite;
+      animation-delay: var(--delay);
+    }
+
+    .cloud::before,
+    .cloud::after {
+      content: "";
+      position: absolute;
+      background: #fff;
+      border-radius: 50%;
+    }
+
+    .cloud::before { width: 4.5rem; height: 4.5rem; left: 1.6rem; top: -2.2rem; }
+    .cloud::after { width: 6rem; height: 6rem; right: 1.4rem; top: -3.4rem; }
+
+    .cloud:nth-child(1) { top: 10%; --dur: 70s; --delay: -10s; --rest: 10vw; }
+    .cloud:nth-child(2) { top: 26%; --dur: 95s; --delay: -60s; --rest: 75vw; width: 14rem; height: 3.8rem; }
+    .cloud:nth-child(3) { top: 44%; --dur: 80s; --delay: -40s; --rest: 45vw; opacity: 0.7; }
+    .cloud:nth-child(4) { top: 4%; --dur: 110s; --delay: -85s; --rest: 90vw; opacity: 0.8; }
+
+    @keyframes drift {
+      from { transform: translateX(0); }
+      to { transform: translateX(calc(100vw + 32rem)); }
+    }
+
+    .bubble {
+      position: absolute;
+      bottom: -3rem;
+      left: var(--x);
+      width: var(--s);
+      height: var(--s);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.8) 0 15%, rgba(255, 255, 255, 0.15) 16%);
+      animation: rise var(--dur) ease-in infinite;
+      animation-delay: var(--delay);
+    }
+
+    .bubble:nth-child(5) { --x: 6%; --s: 1.4rem; --dur: 14s; --delay: -2s; }
+    .bubble:nth-child(6) { --x: 18%; --s: 0.8rem; --dur: 11s; --delay: -7s; }
+    .bubble:nth-child(7) { --x: 30%; --s: 1.8rem; --dur: 17s; --delay: -12s; }
+    .bubble:nth-child(8) { --x: 64%; --s: 1rem; --dur: 13s; --delay: -4s; }
+    .bubble:nth-child(9) { --x: 78%; --s: 2.2rem; --dur: 19s; --delay: -9s; }
+    .bubble:nth-child(10) { --x: 90%; --s: 1.2rem; --dur: 12s; --delay: -1s; }
+    .bubble:nth-child(11) { --x: 46%; --s: 0.9rem; --dur: 15s; --delay: -10s; }
+
+    @keyframes rise {
+      0% { transform: translate(0, 0); opacity: 0; }
+      10% { opacity: 1; }
+      25% { transform: translate(1.2rem, -25vh); }
+      50% { transform: translate(-1rem, -55vh); }
+      75% { transform: translate(1rem, -85vh); opacity: 1; }
+      100% { transform: translate(0, -110vh); opacity: 0; }
+    }
+
+    .sparkle {
+      position: absolute;
+      top: var(--y);
+      left: var(--x);
+      font-size: var(--s);
+      line-height: 1;
+      color: #ffe45c;
+      text-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+      animation: twinkle 3s ease-in-out infinite;
+      animation-delay: var(--delay);
+    }
+
+    .sparkle:nth-child(12) { --x: 8%; --y: 36%; --s: 1.4rem; --delay: 0s; }
+    .sparkle:nth-child(13) { --x: 88%; --y: 12%; --s: 1.8rem; --delay: -1s; }
+    .sparkle:nth-child(14) { --x: 93%; --y: 58%; --s: 1.1rem; --delay: -2s; color: #fff; }
+    .sparkle:nth-child(15) { --x: 4%; --y: 8%; --s: 1rem; --delay: -1.5s; color: #fff; }
+    .sparkle:nth-child(16) { --x: 52%; --y: 3%; --s: 1.2rem; --delay: -0.5s; }
+
+    @keyframes twinkle {
+      0%, 100% { transform: scale(0.6) rotate(0deg); opacity: 0.4; }
+      50% { transform: scale(1.15) rotate(20deg); opacity: 1; }
+    }
+
+    .hill {
+      position: absolute;
+      bottom: -6rem;
+      height: 14rem;
+      border-radius: 50%;
+    }
+
+    .hill.back { left: -20%; width: 90%; background: var(--grass-dark); animation: sway 9s ease-in-out infinite alternate; }
+    .hill.front { right: -25%; width: 100%; background: var(--grass); animation: sway 11s ease-in-out infinite alternate-reverse; }
+
+    @keyframes sway {
+      from { transform: translateY(0) scaleX(1); }
+      to { transform: translateY(0.6rem) scaleX(1.03); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .scene, .scene * { animation: none !important; }
+      .cloud { transform: translateX(calc(var(--rest) + 16rem)); }
+      .bubble { display: none; }
     }
 
     main {
@@ -366,6 +477,26 @@
   </style>
 </head>
 <body>
+  <div class="scene" aria-hidden="true">
+    <div class="cloud"></div>
+    <div class="cloud"></div>
+    <div class="cloud"></div>
+    <div class="cloud"></div>
+    <span class="bubble"></span>
+    <span class="bubble"></span>
+    <span class="bubble"></span>
+    <span class="bubble"></span>
+    <span class="bubble"></span>
+    <span class="bubble"></span>
+    <span class="bubble"></span>
+    <span class="sparkle">&#10022;</span>
+    <span class="sparkle">&#10022;</span>
+    <span class="sparkle">&#10022;</span>
+    <span class="sparkle">&#10022;</span>
+    <span class="sparkle">&#10022;</span>
+    <div class="hill back"></div>
+    <div class="hill front"></div>
+  </div>
   <main>
     <header>
       <ul class="critters" aria-hidden="true">
