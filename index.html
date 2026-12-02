@@ -479,6 +479,103 @@
 
     .host-buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 
+    .table {
+      margin: 0 0 0.8rem;
+      padding: 1rem 0.7rem 0.8rem;
+      background: radial-gradient(ellipse at center, #63c75f, #2f8f3a);
+      border: 4px solid var(--box-edge);
+      border-radius: 2.5rem;
+      box-shadow: inset 0 0 0 4px #8fd88a, 0 4px 0 rgba(31, 36, 51, 0.3);
+    }
+
+    .seats {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.7rem 1rem;
+      min-height: 3.6rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .seat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+      min-width: 4rem;
+      max-width: 6.5rem;
+    }
+
+    .seat-name {
+      font-size: 0.75rem;
+      font-weight: 900;
+      text-align: center;
+      color: #fff;
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+      overflow-wrap: anywhere;
+    }
+
+    .ball {
+      position: relative;
+      display: block;
+      width: 2.4rem;
+      height: 2.4rem;
+      background: linear-gradient(to bottom, var(--red) 0 44%, var(--box-edge) 44% 56%, #fff 56%);
+      border: 3px solid var(--box-edge);
+      border-radius: 50%;
+    }
+
+    .ball::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 0.75rem;
+      height: 0.75rem;
+      background: #fff;
+      border: 3px solid var(--box-edge);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .seat:not(.voted) .ball {
+      background: rgba(255, 255, 255, 0.15);
+      border: 3px dashed rgba(255, 255, 255, 0.85);
+    }
+
+    .seat:not(.voted) .ball::after { display: none; }
+
+    .ball.thrown {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 50;
+      pointer-events: none;
+    }
+
+    .ball.wobble { animation: wobble 0.45s ease-in-out; }
+
+    @keyframes wobble {
+      0%, 100% { transform: rotate(0); }
+      25% { transform: rotate(-18deg); }
+      60% { transform: rotate(14deg); }
+    }
+
+    .throw-status {
+      margin: 0 0 0.8rem;
+      text-align: center;
+      font-weight: 900;
+      color: var(--grass-dark);
+    }
+
+    .throw-status:empty { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ball.wobble { animation: none; }
+    }
+
     ul.roster {
       display: grid;
       gap: 0.6rem;
@@ -918,6 +1015,10 @@
       <h2 id="vote-title">Choose your card</h2>
       <p id="deck-warning" class="message" role="alert"></p>
       <button type="button" id="new-room-button" class="secondary" hidden>Start a new room</button>
+      <div class="table" aria-hidden="true">
+        <ul id="table" class="seats"></ul>
+      </div>
+      <p id="throw-status" class="throw-status" role="status"></p>
       <ul id="deck" class="deck" aria-label="Estimate cards"></ul>
       <p id="vote-status" class="vote-status" role="status"></p>
       <p id="vote-hint" class="vote-hint"></p>
@@ -1023,7 +1124,8 @@
       ['notice', 'notice-text', 'notice-action', 'join', 'join-form', 'name', 'name-error',
         'join-button', 'connecting', 'room', 'share-link', 'copy-button', 'copy-status', 'roster',
         'vote', 'deck', 'vote-status', 'vote-hint', 'vote-message', 'help-button', 'guide',
-        'host-controls', 'reveal-button', 'reset-button', 'deck-warning', 'new-room-button']
+        'host-controls', 'reveal-button', 'reset-button', 'deck-warning', 'new-room-button',
+        'table', 'throw-status']
         .forEach(function (id) { els[id] = document.getElementById(id); });
 
       var roomId = null;
@@ -1162,7 +1264,7 @@
             span.textContent = part[1];
             button.appendChild(span);
           });
-          button.addEventListener('click', function () { castVote(card.value); });
+          button.addEventListener('click', function () { castVote(card.value, button); });
           li.appendChild(button);
           els.deck.appendChild(li);
         });
@@ -1172,12 +1274,13 @@
         return !!session.state && session.state.deck !== DECK_ID;
       }
 
-      function castVote(value) {
+      function castVote(value, origin) {
         if (!socket || socket.readyState !== WebSocket.OPEN) return;
         if (deckMismatch()) return;
         var state = session.state;
         setVoteMessage('');
-        if (state && !state.revealed) {
+        var throwing = !!state && !state.revealed;
+        if (throwing) {
           lastSent = { previous: myVote };
           pendingVote = value;
           myVote = value;
@@ -1187,6 +1290,64 @@
         }
         // Sent even when locked so the server stays the authority on what is allowed.
         socket.send(JSON.stringify({ type: 'vote', value: value }));
+        // The throw is local decoration only; others learn nothing beyond hasVoted from the server.
+        if (throwing) throwBall(origin);
+      }
+
+      var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+      function ownSeatBall() {
+        return els.table.querySelector('[data-user-id="' + CSS.escape(session.userId || '') + '"] .ball');
+      }
+
+      function throwBall(origin) {
+        var target = ownSeatBall();
+        if (reducedMotion.matches || !origin || !target || !target.animate) return;
+        var a = origin.getBoundingClientRect();
+        var b = target.getBoundingClientRect();
+        var x0 = a.left + a.width / 2, y0 = a.top + a.height / 2;
+        var x1 = b.left + b.width / 2, y1 = b.top + b.height / 2;
+        var arc = Math.max(80, Math.abs(y0 - y1) * 0.35);
+        var frames = [];
+        for (var i = 0; i <= 10; i++) {
+          var t = i / 10;
+          var x = x0 + (x1 - x0) * t;
+          var y = y0 + (y1 - y0) * t - 4 * arc * t * (1 - t);
+          frames.push({ transform: 'translate(' + x + 'px,' + y + 'px) translate(-50%, -50%) scale(' + (0.7 + 0.3 * t) + ') rotate(' + (720 * t) + 'deg)' });
+        }
+        var ball = document.createElement('span');
+        ball.className = 'ball thrown';
+        ball.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(ball);
+        var flight = ball.animate(frames, { duration: 650, easing: 'ease-out' });
+        flight.onfinish = flight.oncancel = function () {
+          ball.remove();
+          var landed = ownSeatBall();
+          if (!landed) return;
+          landed.classList.remove('wobble');
+          void landed.offsetWidth;
+          landed.classList.add('wobble');
+        };
+      }
+
+      function renderTable() {
+        var state = session.state;
+        els.table.textContent = '';
+        if (!state) return;
+        var labels = displayLabels(state.users);
+        state.users.forEach(function (user, i) {
+          var seat = document.createElement('li');
+          seat.className = 'seat' + (user.hasVoted ? ' voted' : '');
+          seat.dataset.userId = user.id;
+          var ball = document.createElement('span');
+          ball.className = 'ball';
+          seat.appendChild(ball);
+          var name = document.createElement('span');
+          name.className = 'seat-name';
+          name.textContent = labels[i] + (user.id === session.userId ? ' (you)' : '');
+          seat.appendChild(name);
+          els.table.appendChild(seat);
+        });
       }
 
       function syncOwnVote() {
@@ -1228,6 +1389,10 @@
           : locked
             ? 'The votes are revealed. Voting is locked until the next round.'
             : 'Your pick stays private until the votes are revealed. You can change it any time before then.';
+        els['throw-status'].textContent = myVote !== null && !state.revealed
+          ? 'Gotcha! Your Pok\u00E9 Ball is on the table.'
+          : '';
+        renderTable();
         renderHostControls();
       }
 
