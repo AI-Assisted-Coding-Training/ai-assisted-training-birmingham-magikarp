@@ -583,6 +583,46 @@
 
     .throw-status:empty { display: none; }
 
+    .events { display: grid; gap: 0.7rem; margin: 0 0 0.8rem; }
+    .events:not(:has(.event:not([hidden]))) { display: none; }
+
+    .event {
+      padding: 0.8rem 1rem;
+      background: #fff;
+      border: 3px solid var(--box-edge);
+      border-radius: 0.9rem;
+      box-shadow: 0 3px 0 rgba(31, 36, 51, 0.3);
+    }
+
+    .event p { margin: 0 0 0.35rem; }
+    .event p:last-child { margin-bottom: 0; }
+    .event-title { font-size: 1.15rem; font-weight: 900; }
+    .celebration { background: linear-gradient(#fff9db, #ffe066); }
+
+    .confetti {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      top: -1rem;
+      width: 0.55rem;
+      height: 0.9rem;
+      border-radius: 0.15rem;
+      animation-name: confetti-fall;
+      animation-timing-function: ease-in;
+      animation-fill-mode: both;
+    }
+
+    @keyframes confetti-fall {
+      from { transform: translate(0, 0) rotate(0); opacity: 1; }
+      to { transform: translate(var(--drift), 105vh) rotate(720deg); opacity: 0.8; }
+    }
+
     .egg { display: grid; place-items: center; max-width: 100%; }
     .egg > * { grid-area: 1 / 1; }
 
@@ -632,6 +672,7 @@
       .ball.wobble { animation: none; }
       .seat.hatching .shell { display: none; }
       .seat.hatching .hatch-card { animation: none; }
+      .confetti { display: none; }
     }
 
     ul.roster {
@@ -1078,6 +1119,12 @@
         <ul id="table" class="seats"></ul>
       </div>
       <p id="throw-status" class="throw-status" role="status"></p>
+      <div class="events" aria-live="polite">
+        <div id="celebration" class="event celebration" hidden>
+          <p class="event-title">It&rsquo;s super effective! <span aria-hidden="true">&#127881;</span></p>
+          <p>Everyone picked the same card: <strong id="celebration-card"></strong>. The team agrees!</p>
+        </div>
+      </div>
       <ul id="deck" class="deck" aria-label="Estimate cards"></ul>
       <p id="vote-status" class="vote-status" role="status"></p>
       <p id="vote-hint" class="vote-hint"></p>
@@ -1184,7 +1231,7 @@
         'join-button', 'connecting', 'room', 'share-link', 'copy-button', 'copy-status', 'roster',
         'vote', 'deck', 'vote-status', 'vote-hint', 'vote-message', 'help-button', 'guide',
         'host-controls', 'reveal-button', 'reset-button', 'deck-warning', 'new-room-button',
-        'table', 'throw-status']
+        'table', 'throw-status', 'celebration', 'celebration-card']
         .forEach(function (id) { els[id] = document.getElementById(id); });
 
       var roomId = null;
@@ -1390,6 +1437,56 @@
       }
 
       var HATCH_MS = 900;
+      var CONFETTI_COLOURS = ['#d7261e', '#ffcb05', '#2a63b8', '#58b947', '#f783ac', '#ff922b'];
+
+      // Shared by every post-reveal event: reads only the revealed snapshot and
+      // ignores "?" and break cards, which are not point estimates.
+      function analyseVotes(state) {
+        var points = [];
+        if (state && state.revealed && state.votes) {
+          Object.keys(state.votes).forEach(function (id) {
+            var card = cardFor(state.votes[id]);
+            if (card && card.points) points.push(card.value);
+          });
+        }
+        var agreed = points.length >= 2 && points.every(function (v) { return v === points[0]; });
+        return { points: points, consensus: agreed ? points[0] : null };
+      }
+
+      function renderEvents() {
+        var result = analyseVotes(session.state);
+        var showCelebration = result.consensus !== null;
+        show(els.celebration, showCelebration);
+        els['celebration-card'].textContent = showCelebration ? cardLabel(result.consensus) : '';
+      }
+
+      var confetti = null;
+
+      function clearConfetti() {
+        if (!confetti) return;
+        clearTimeout(confetti.timer);
+        confetti.layer.remove();
+        confetti = null;
+      }
+
+      function launchConfetti() {
+        clearConfetti();
+        if (reducedMotion.matches) return;
+        var layer = makeSpan('confetti');
+        layer.setAttribute('aria-hidden', 'true');
+        for (var i = 0; i < 70; i++) {
+          var piece = makeSpan('confetti-piece');
+          piece.style.left = (Math.random() * 100) + '%';
+          piece.style.background = CONFETTI_COLOURS[i % CONFETTI_COLOURS.length];
+          piece.style.animationDelay = (HATCH_MS + Math.random() * 600) + 'ms';
+          piece.style.animationDuration = (1800 + Math.random() * 1400) + 'ms';
+          piece.style.setProperty('--drift', (Math.random() * 160 - 80) + 'px');
+          layer.appendChild(piece);
+        }
+        document.body.appendChild(layer);
+        confetti = { layer: layer, timer: setTimeout(clearConfetti, HATCH_MS + 3800) };
+      }
+
       var hatchStartedAt = 0;
 
       function makeSpan(className, text) {
@@ -1486,6 +1583,7 @@
           ? 'Gotcha! Your Pok\u00E9 Ball is on the table.'
           : '';
         renderTable();
+        renderEvents();
         renderHostControls();
       }
 
@@ -1547,16 +1645,19 @@
           if (msg.type === 'welcome') {
             session.userId = msg.userId;
           } else if (msg.type === 'state') {
+            var justRevealed = !!msg.revealed && !!session.state && !session.state.revealed;
             // Only a live hidden-to-revealed flip hatches, so late joiners just see the cards.
-            if (msg.revealed && session.state && !session.state.revealed && !reducedMotion.matches) {
+            if (justRevealed && !reducedMotion.matches) {
               hatchStartedAt = Date.now();
             } else if (!msg.revealed) {
               hatchStartedAt = 0;
+              clearConfetti();
             }
             session.state = msg;
             syncOwnVote();
             if (els.room.hidden) showRoom(); else renderRoster();
             renderVote();
+            if (justRevealed && analyseVotes(msg).consensus !== null) launchConfetti();
           } else if (msg.type === 'error') {
             // Host-action rejections never undo a vote, even one sent after the host action.
             if (lastSent && HOST_ERRORS.indexOf(msg.message) === -1) {
