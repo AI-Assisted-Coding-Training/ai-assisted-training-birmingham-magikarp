@@ -589,6 +589,15 @@
     .event-title { font-size: 1.15rem; font-weight: 900; }
     .celebration { background: linear-gradient(#fff9db, #ffe066); }
     .gap-prompt { background: linear-gradient(#eef4ff, #d6e4fb); }
+    .split-prompt { background: linear-gradient(#e6f7ff, #bfe3f8); }
+    .event-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .split-reminder { font-weight: 700; }
+    .event-mon { display: inline-block; font-size: 1.5rem; vertical-align: middle; animation: mon-bob 1.2s ease-in-out infinite alternate; }
+
+    @keyframes mon-bob {
+      from { transform: translateY(0) rotate(-6deg); }
+      to { transform: translateY(-0.3rem) rotate(6deg); }
+    }
     .event-dismiss { margin-top: 0.3rem; padding: 0.45rem 1.1rem; font-size: 0.9rem; }
 
     .confetti {
@@ -665,6 +674,7 @@
       .seat.hatching .shell { display: none; }
       .seat.hatching .hatch-card { animation: none; }
       .confetti { display: none; }
+      .event-mon { animation: none; }
     }
 
     ul.roster {
@@ -1121,6 +1131,16 @@
           <p>Take a moment to talk it through: what did the lowest and highest guesses spot? Then vote again.</p>
           <button type="button" class="secondary event-dismiss" data-dismiss="gap">Got it</button>
         </div>
+        <div id="split-prompt" class="event split-prompt" hidden>
+          <p class="event-title"><span class="event-mon" aria-hidden="true">&#127754;</span> A wild Gyarados appeared!</p>
+          <p>Every estimate is 13 or more. That&rsquo;s a big, wild story. Should it be split into smaller tickets?</p>
+          <p>For example, it could become <strong id="split-suggestion"></strong>.</p>
+          <div id="split-choices" class="event-actions">
+            <button type="button" class="event-dismiss" id="split-yes">Split it</button>
+            <button type="button" class="secondary event-dismiss" data-dismiss="split">Keep this estimate</button>
+          </div>
+          <p id="split-reminder" class="split-reminder" hidden>Great call! Split the ticket in your backlog outside this app, then ask the Facilitator to start a new round and vote on each smaller ticket.</p>
+        </div>
       </div>
       <ul id="deck" class="deck" aria-label="Estimate cards"></ul>
       <p id="vote-status" class="vote-status" role="status"></p>
@@ -1228,7 +1248,8 @@
         'join-button', 'connecting', 'room', 'share-link', 'copy-button', 'copy-status', 'roster',
         'vote', 'deck', 'vote-status', 'vote-hint', 'vote-message', 'help-button', 'guide',
         'host-controls', 'reveal-button', 'reset-button', 'deck-warning', 'new-room-button',
-        'table', 'throw-status', 'celebration', 'celebration-card', 'gap-prompt', 'gap-low', 'gap-high']
+        'table', 'throw-status', 'celebration', 'celebration-card', 'gap-prompt', 'gap-low', 'gap-high',
+        'split-prompt', 'split-suggestion', 'split-choices', 'split-yes', 'split-reminder']
         .forEach(function (id) { els[id] = document.getElementById(id); });
 
       var roomId = null;
@@ -1438,6 +1459,15 @@
       // Point-value cards this many deck positions apart (or more) prompt a discussion.
       var WIDE_GAP_STEPS = 3;
       var POINT_ORDER = DECK.filter(function (card) { return card.points; }).map(function (card) { return card.value; });
+      // 13 and every larger point card count as "13 or more".
+      var SPLIT_FROM = '13';
+      // Two or three smaller tickets that roughly add up to the team's lowest large estimate.
+      var SPLIT_SUGGESTIONS = {
+        '13': 'two 8s, or an 8 and a 5',
+        '20': 'a 13 and an 8, or two 8s and a 5',
+        '40': 'two 20s, or three 13s',
+        '100': 'two 40s and a 20'
+      };
       // Prompts each person has closed on their own screen; cleared when a new round starts.
       var dismissed = {};
 
@@ -1460,7 +1490,10 @@
           consensus: agreed ? points[0] : null,
           lowest: lowest,
           highest: highest,
-          gap: points.length ? POINT_ORDER.indexOf(highest) - POINT_ORDER.indexOf(lowest) : 0
+          gap: points.length ? POINT_ORDER.indexOf(highest) - POINT_ORDER.indexOf(lowest) : 0,
+          allAtLeast: function (value) {
+            return points.length > 0 && POINT_ORDER.indexOf(lowest) >= POINT_ORDER.indexOf(value);
+          }
         };
       }
 
@@ -1473,6 +1506,11 @@
         show(els['gap-prompt'], showGap);
         els['gap-low'].textContent = showGap ? cardLabel(result.lowest) : '';
         els['gap-high'].textContent = showGap ? cardLabel(result.highest) : '';
+        var showSplit = result.allAtLeast(SPLIT_FROM) && !dismissed.split;
+        show(els['split-prompt'], showSplit);
+        els['split-suggestion'].textContent = showSplit ? SPLIT_SUGGESTIONS[result.lowest] : '';
+        show(els['split-choices'], showSplit && !dismissed.splitChosen);
+        show(els['split-reminder'], showSplit && !!dismissed.splitChosen);
       }
 
       var confetti = null;
@@ -1735,6 +1773,13 @@
           // The focused button is now hidden, so hand focus to the voting heading.
           document.getElementById('vote-title').focus();
         });
+      });
+
+      els['split-yes'].addEventListener('click', function () {
+        dismissed.splitChosen = true;
+        renderEvents();
+        els['split-reminder'].setAttribute('tabindex', '-1');
+        els['split-reminder'].focus();
       });
 
       // A modal dialog sits above the page without touching room or vote state;
