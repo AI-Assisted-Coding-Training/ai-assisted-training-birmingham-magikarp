@@ -397,7 +397,7 @@
 
     .deck {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(4.2rem, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr));
       gap: 0.7rem;
       margin: 0 0 0.9rem;
       padding: 0.4rem 0 0;
@@ -406,11 +406,18 @@
 
     button.card-btn {
       position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.15rem;
       width: 100%;
-      aspect-ratio: 3 / 4;
-      padding: 0.2rem;
+      height: 100%;
+      min-height: 7rem;
+      padding: 0.4rem 0.25rem;
       font-size: 1.6rem;
       font-weight: 900;
+      line-height: 1.1;
       color: var(--ink);
       background: linear-gradient(#fff, #eef3fb);
       border: 3px solid var(--box-edge);
@@ -418,6 +425,12 @@
       box-shadow: 0 4px 0 rgba(31, 36, 51, 0.35);
       transition: transform 0.12s ease;
     }
+
+    .card-icon { font-size: 1.3rem; }
+    .card-value { font-size: 1.6rem; }
+    .card-name { font-size: 0.72rem; letter-spacing: 0.02em; overflow-wrap: anywhere; }
+    #deck-warning { margin: 0 0 0.8rem; }
+    #new-room-button { margin: 0 0 1rem; }
 
     button.card-btn:hover:not([aria-disabled="true"]) { transform: translateY(-3px); filter: none; }
 
@@ -651,8 +664,8 @@
       .critter { width: 3.2rem; }
       .critters .mascot { width: 7rem; }
       .nameplate { padding: 0.05rem 0.35rem; font-size: 0.6rem; }
-      .deck { grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
-      button.card-btn { font-size: 1.3rem; }
+      .deck { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+      button.card-btn { min-height: 6.2rem; }
       .share { flex-wrap: wrap; }
       .share button { width: 100%; }
     }
@@ -892,6 +905,8 @@
 
     <section id="vote" class="panel" hidden aria-labelledby="vote-title">
       <h2 id="vote-title">Choose your card</h2>
+      <p id="deck-warning" class="message" role="alert"></p>
+      <button type="button" id="new-room-button" class="secondary" hidden>Start a new room</button>
       <ul id="deck" class="deck" aria-label="Estimate cards"></ul>
       <p id="vote-status" class="vote-status" role="status"></p>
       <p id="vote-hint" class="vote-hint"></p>
@@ -975,13 +990,29 @@
       var NAME_MAX_LENGTH = 32;
       var HOST_ERRORS = ['Only the host can reveal votes', 'Only the host can reset votes',
         'Votes are already revealed', 'Votes are already reset', 'Invalid reveal message', 'Invalid reset message'];
-      var DECK = ['0', '\u00BD', '1', '2', '3', '5', '8', '13', '20', '40', '100'];
+      var DECK_ID = 'pokemon';
+      // Values, Pokémon and icons come from docs/Pokémon Planning Poker.md.
+      var DECK = [
+        { value: '0', name: 'Ditto', icon: '\uD83E\uDEE5', points: true },
+        { value: '\u00BD', name: 'Magikarp', icon: '\uD83D\uDC1F', points: true },
+        { value: '1', name: 'Pichu', icon: '\u26A1', points: true },
+        { value: '2', name: 'Pikachu', icon: '\u26A1', points: true },
+        { value: '3', name: 'Charmander', icon: '\uD83D\uDD25', points: true },
+        { value: '5', name: 'Charmeleon', icon: '\uD83D\uDD25', points: true },
+        { value: '8', name: 'Charizard', icon: '\uD83D\uDC09', points: true },
+        { value: '13', name: 'Gyarados', icon: '\uD83C\uDF0A', points: true },
+        { value: '20', name: 'Snorlax', icon: '\uD83D\uDE34', points: true },
+        { value: '40', name: 'Mewtwo', icon: '\uD83E\uDDEC', points: true },
+        { value: '100', name: 'Arceus', icon: '\u2728', points: true },
+        { value: '?', name: 'Unown', icon: '\u2753', points: false },
+        { value: '\u2615', name: 'Pok\u00E9mon Centre', icon: '\uD83C\uDFE5', points: false }
+      ];
 
       var els = {};
       ['notice', 'notice-text', 'notice-action', 'join', 'join-form', 'name', 'name-error',
         'join-button', 'connecting', 'room', 'share-link', 'copy-button', 'copy-status', 'roster',
         'vote', 'deck', 'vote-status', 'vote-hint', 'vote-message', 'help-button', 'guide',
-        'host-controls', 'reveal-button', 'reset-button']
+        'host-controls', 'reveal-button', 'reset-button', 'deck-warning', 'new-room-button']
         .forEach(function (id) { els[id] = document.getElementById(id); });
 
       var roomId = null;
@@ -1085,7 +1116,7 @@
           if (user.id === session.userId) li.appendChild(makeTag('You', 'me'));
           if (state.revealed) {
             var value = state.votes && state.votes[user.id];
-            li.appendChild(value != null ? makeTag('Vote: ' + value, 'revealed') : makeTag('No vote', 'no-vote'));
+            li.appendChild(value != null ? makeTag('Vote: ' + cardLabel(value), 'revealed') : makeTag('No vote', 'no-vote'));
           } else {
             li.appendChild(user.hasVoted ? makeTag('\u2713 Voted', 'voted') : makeTag('Choosing\u2026', 'waiting'));
           }
@@ -1095,24 +1126,44 @@
 
       function setVoteMessage(text) { els['vote-message'].textContent = text; }
 
+      function cardFor(value) {
+        return DECK.filter(function (card) { return card.value === value; })[0] || null;
+      }
+
+      // Votes are free-form strings, so values outside this deck are shown as sent.
+      function cardLabel(value) {
+        var card = cardFor(value);
+        return card ? value + ' ' + card.name : value;
+      }
+
       function buildDeck() {
-        DECK.forEach(function (value) {
+        DECK.forEach(function (card) {
           var li = document.createElement('li');
           var button = document.createElement('button');
           button.type = 'button';
           button.className = 'card-btn';
-          button.dataset.value = value;
-          button.textContent = value;
-          button.setAttribute('aria-label', 'Vote ' + value);
+          button.dataset.value = card.value;
+          button.setAttribute('aria-label', 'Vote ' + cardLabel(card.value));
           button.setAttribute('aria-pressed', 'false');
-          button.addEventListener('click', function () { castVote(value); });
+          [['card-icon', card.icon], ['card-value', card.value], ['card-name', card.name]].forEach(function (part) {
+            var span = document.createElement('span');
+            span.className = part[0];
+            span.textContent = part[1];
+            button.appendChild(span);
+          });
+          button.addEventListener('click', function () { castVote(card.value); });
           li.appendChild(button);
           els.deck.appendChild(li);
         });
       }
 
+      function deckMismatch() {
+        return !!session.state && session.state.deck !== DECK_ID;
+      }
+
       function castVote(value) {
         if (!socket || socket.readyState !== WebSocket.OPEN) return;
+        if (deckMismatch()) return;
         var state = session.state;
         setVoteMessage('');
         if (state && !state.revealed) {
@@ -1144,7 +1195,14 @@
       function renderVote() {
         var state = session.state;
         if (!state) return;
-        var locked = !!state.revealed;
+        var mismatch = deckMismatch();
+        var locked = !!state.revealed || mismatch;
+        // The room's deck is fixed by whoever created it, so Pokémon votes would not match the team's cards.
+        els['deck-warning'].textContent = mismatch
+          ? 'This room was set up with a different card deck, so voting with Pok\u00E9mon cards is turned off here. ' +
+            'Start a new room to play with the Pok\u00E9mon deck.'
+          : '';
+        show(els['new-room-button'], mismatch);
         Array.prototype.forEach.call(els.deck.querySelectorAll('button'), function (button) {
           button.setAttribute('aria-pressed', String(button.dataset.value === myVote));
           if (locked) button.setAttribute('aria-disabled', 'true');
@@ -1152,11 +1210,13 @@
         });
         var voted = state.users.filter(function (u) { return u.hasVoted; }).length;
         var total = state.users.length;
-        els['vote-status'].textContent = (myVote === null ? 'You haven\u2019t picked a card yet. ' : 'You picked ' + myVote + '. ') +
+        els['vote-status'].textContent = (myVote === null ? 'You haven\u2019t picked a card yet. ' : 'You picked ' + cardLabel(myVote) + '. ') +
           voted + ' of ' + total + (total === 1 ? ' trainer has' : ' trainers have') + ' voted.';
-        els['vote-hint'].textContent = locked
-          ? 'The votes are revealed. Voting is locked until the next round.'
-          : 'Your pick stays private until the votes are revealed. You can change it any time before then.';
+        els['vote-hint'].textContent = mismatch
+          ? ''
+          : locked
+            ? 'The votes are revealed. Voting is locked until the next round.'
+            : 'Your pick stays private until the votes are revealed. You can change it any time before then.';
         renderHostControls();
       }
 
@@ -1205,7 +1265,8 @@
         setVoteMessage('');
 
         var opened = false;
-        var url = BACKEND_URL + '?room=' + encodeURIComponent(roomId) + '&name=' + encodeURIComponent(name);
+        var url = BACKEND_URL + '?room=' + encodeURIComponent(roomId) + '&name=' + encodeURIComponent(name) +
+          '&deck=' + encodeURIComponent(DECK_ID);
         var ws = new WebSocket(url);
         socket = ws;
 
@@ -1271,6 +1332,7 @@
 
       els['reveal-button'].addEventListener('click', function () { sendHostAction('reveal'); });
       els['reset-button'].addEventListener('click', function () { sendHostAction('reset'); });
+      els['new-room-button'].addEventListener('click', function () { location.href = appUrl(); });
 
       // A modal dialog sits above the page without touching room or vote state;
       // closing it restores focus to the button that opened it.
