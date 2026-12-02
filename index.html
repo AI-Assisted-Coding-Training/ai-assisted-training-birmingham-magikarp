@@ -590,6 +590,7 @@
     .celebration { background: linear-gradient(#fff9db, #ffe066); }
     .gap-prompt { background: linear-gradient(#eef4ff, #d6e4fb); }
     .split-prompt { background: linear-gradient(#e6f7ff, #bfe3f8); }
+    .legendary-prompt { background: linear-gradient(#fdf4ff, #ead7fb); }
     .event-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     .split-reminder { font-weight: 700; }
     .event-mon { display: inline-block; font-size: 1.5rem; vertical-align: middle; animation: mon-bob 1.2s ease-in-out infinite alternate; }
@@ -1141,6 +1142,12 @@
           </div>
           <p id="split-reminder" class="split-reminder" hidden>Great call! Split the ticket in your backlog outside this app, then ask the Facilitator to start a new round and vote on each smaller ticket.</p>
         </div>
+        <div id="legendary-prompt" class="event legendary-prompt" hidden>
+          <p class="event-title"><span class="event-mon" aria-hidden="true">&#10024;</span> A Legendary Pok&eacute;mon appeared!</p>
+          <p>Everyone played 100. A story this big may really be an <strong>epic</strong>: a bundle of several stories.</p>
+          <p>Try breaking it down into smaller stories before anyone starts work on it.</p>
+          <button type="button" class="secondary event-dismiss" data-dismiss="legendary">Keep this estimate</button>
+        </div>
       </div>
       <ul id="deck" class="deck" aria-label="Estimate cards"></ul>
       <p id="vote-status" class="vote-status" role="status"></p>
@@ -1249,7 +1256,7 @@
         'vote', 'deck', 'vote-status', 'vote-hint', 'vote-message', 'help-button', 'guide',
         'host-controls', 'reveal-button', 'reset-button', 'deck-warning', 'new-room-button',
         'table', 'throw-status', 'celebration', 'celebration-card', 'gap-prompt', 'gap-low', 'gap-high',
-        'split-prompt', 'split-suggestion', 'split-choices', 'split-yes', 'split-reminder']
+        'split-prompt', 'split-suggestion', 'split-choices', 'split-yes', 'split-reminder', 'legendary-prompt']
         .forEach(function (id) { els[id] = document.getElementById(id); });
 
       var roomId = null;
@@ -1465,8 +1472,7 @@
       var SPLIT_SUGGESTIONS = {
         '13': 'two 8s, or an 8 and a 5',
         '20': 'a 13 and an 8, or two 8s and a 5',
-        '40': 'two 20s, or three 13s',
-        '100': 'two 40s and a 20'
+        '40': 'two 20s, or three 13s'
       };
       // Prompts each person has closed on their own screen; cleared when a new round starts.
       var dismissed = {};
@@ -1506,7 +1512,10 @@
         show(els['gap-prompt'], showGap);
         els['gap-low'].textContent = showGap ? cardLabel(result.lowest) : '';
         els['gap-high'].textContent = showGap ? cardLabel(result.highest) : '';
-        var showSplit = result.allAtLeast(SPLIT_FROM) && !dismissed.split;
+        // Everyone on 100 is the Legendary case, which replaces the split prompt so only one shows.
+        var legendary = result.allAtLeast('100');
+        show(els['legendary-prompt'], legendary && !dismissed.legendary);
+        var showSplit = result.allAtLeast(SPLIT_FROM) && !legendary && !dismissed.split;
         show(els['split-prompt'], showSplit);
         els['split-suggestion'].textContent = showSplit ? SPLIT_SUGGESTIONS[result.lowest] : '';
         show(els['split-choices'], showSplit && !dismissed.splitChosen);
