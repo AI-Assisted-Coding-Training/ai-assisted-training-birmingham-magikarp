@@ -34,7 +34,7 @@ Preflight check: Copilot Chat must reply to `Hello`.
 
 The static site is deployed to GitHub Pages by [`.github/workflows/pages.yml`](.github/workflows/pages.yml) whenever changes are pushed to `main`. You can also start a deployment manually from the Actions tab.
 
-In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. The workflow publishes the repository root, where the application entry point (`index.html`) should live. It checks for this file before deployment. Until the application is built, `index.html` is a "work in progress" placeholder page.
+In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. The workflow publishes the repository root, where the application entry point (`index.html`) should live. It checks for this file before deployment. Rooms are shared with a `?room=<code>` link: opening the app without a code creates a new room, and opening a shared link joins it.
 
 ## How we work
 
