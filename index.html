@@ -598,6 +598,8 @@
     .event p:last-child { margin-bottom: 0; }
     .event-title { font-size: 1.15rem; font-weight: 900; }
     .celebration { background: linear-gradient(#fff9db, #ffe066); }
+    .gap-prompt { background: linear-gradient(#eef4ff, #d6e4fb); }
+    .event-dismiss { margin-top: 0.3rem; padding: 0.45rem 1.1rem; font-size: 0.9rem; }
 
     .confetti {
       position: fixed;
@@ -1112,7 +1114,7 @@
     <p id="connecting" class="status" role="status" hidden>Swimming upstream to your room&hellip;</p>
 
     <section id="vote" class="panel" hidden aria-labelledby="vote-title">
-      <h2 id="vote-title">Choose your card</h2>
+      <h2 id="vote-title" tabindex="-1">Choose your card</h2>
       <p id="deck-warning" class="message" role="alert"></p>
       <button type="button" id="new-room-button" class="secondary" hidden>Start a new room</button>
       <div class="table" aria-hidden="true">
@@ -1123,6 +1125,12 @@
         <div id="celebration" class="event celebration" hidden>
           <p class="event-title">It&rsquo;s super effective! <span aria-hidden="true">&#127881;</span></p>
           <p>Everyone picked the same card: <strong id="celebration-card"></strong>. The team agrees!</p>
+        </div>
+        <div id="gap-prompt" class="event gap-prompt" hidden>
+          <p class="event-title">A friendly Rival Battle! <span aria-hidden="true">&#9876;&#65039;</span></p>
+          <p>Estimates range from <strong id="gap-low"></strong> to <strong id="gap-high"></strong>. Looks like the team sees this story a little differently.</p>
+          <p>Take a moment to talk it through: what did the lowest and highest guesses spot? Then vote again.</p>
+          <button type="button" class="secondary event-dismiss" data-dismiss="gap">Got it</button>
         </div>
       </div>
       <ul id="deck" class="deck" aria-label="Estimate cards"></ul>
@@ -1231,7 +1239,7 @@
         'join-button', 'connecting', 'room', 'share-link', 'copy-button', 'copy-status', 'roster',
         'vote', 'deck', 'vote-status', 'vote-hint', 'vote-message', 'help-button', 'guide',
         'host-controls', 'reveal-button', 'reset-button', 'deck-warning', 'new-room-button',
-        'table', 'throw-status', 'celebration', 'celebration-card']
+        'table', 'throw-status', 'celebration', 'celebration-card', 'gap-prompt', 'gap-low', 'gap-high']
         .forEach(function (id) { els[id] = document.getElementById(id); });
 
       var roomId = null;
@@ -1438,6 +1446,11 @@
 
       var HATCH_MS = 900;
       var CONFETTI_COLOURS = ['#d7261e', '#ffcb05', '#2a63b8', '#58b947', '#f783ac', '#ff922b'];
+      // Point-value cards this many deck positions apart (or more) prompt a discussion.
+      var WIDE_GAP_STEPS = 3;
+      var POINT_ORDER = DECK.filter(function (card) { return card.points; }).map(function (card) { return card.value; });
+      // Prompts each person has closed on their own screen; cleared when a new round starts.
+      var dismissed = {};
 
       // Shared by every post-reveal event: reads only the revealed snapshot and
       // ignores "?" and break cards, which are not point estimates.
@@ -1449,8 +1462,17 @@
             if (card && card.points) points.push(card.value);
           });
         }
+        points.sort(function (a, b) { return POINT_ORDER.indexOf(a) - POINT_ORDER.indexOf(b); });
         var agreed = points.length >= 2 && points.every(function (v) { return v === points[0]; });
-        return { points: points, consensus: agreed ? points[0] : null };
+        var lowest = points.length ? points[0] : null;
+        var highest = points.length ? points[points.length - 1] : null;
+        return {
+          points: points,
+          consensus: agreed ? points[0] : null,
+          lowest: lowest,
+          highest: highest,
+          gap: points.length ? POINT_ORDER.indexOf(highest) - POINT_ORDER.indexOf(lowest) : 0
+        };
       }
 
       function renderEvents() {
@@ -1458,6 +1480,10 @@
         var showCelebration = result.consensus !== null;
         show(els.celebration, showCelebration);
         els['celebration-card'].textContent = showCelebration ? cardLabel(result.consensus) : '';
+        var showGap = result.gap >= WIDE_GAP_STEPS && !dismissed.gap;
+        show(els['gap-prompt'], showGap);
+        els['gap-low'].textContent = showGap ? cardLabel(result.lowest) : '';
+        els['gap-high'].textContent = showGap ? cardLabel(result.highest) : '';
       }
 
       var confetti = null;
@@ -1629,6 +1655,7 @@
         myVote = null;
         pendingVote = null;
         lastSent = null;
+        dismissed = {};
         setVoteMessage('');
 
         var opened = false;
@@ -1646,6 +1673,7 @@
             session.userId = msg.userId;
           } else if (msg.type === 'state') {
             var justRevealed = !!msg.revealed && !!session.state && !session.state.revealed;
+            if (justRevealed || !msg.revealed) dismissed = {};
             // Only a live hidden-to-revealed flip hatches, so late joiners just see the cards.
             if (justRevealed && !reducedMotion.matches) {
               hatchStartedAt = Date.now();
@@ -1709,6 +1737,16 @@
       els['reveal-button'].addEventListener('click', function () { sendHostAction('reveal'); });
       els['reset-button'].addEventListener('click', function () { sendHostAction('reset'); });
       els['new-room-button'].addEventListener('click', function () { location.href = appUrl(); });
+
+      // Dismissing a prompt is local to this screen; it never touches votes or the server.
+      Array.prototype.forEach.call(document.querySelectorAll('[data-dismiss]'), function (button) {
+        button.addEventListener('click', function () {
+          dismissed[button.dataset.dismiss] = true;
+          renderEvents();
+          // The focused button is now hidden, so hand focus to the voting heading.
+          document.getElementById('vote-title').focus();
+        });
+      });
 
       // A modal dialog sits above the page without touching room or vote state;
       // closing it restores focus to the button that opened it.
